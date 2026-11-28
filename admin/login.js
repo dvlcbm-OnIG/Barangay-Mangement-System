@@ -17,7 +17,7 @@ if (session) {
     .select('role')
     .eq('user_id', session.user.id)
     .maybeSingle()
-  if (profile?.role === 'admin') window.location.replace('/')
+  if (['admin', 'staff'].includes(profile?.role)) window.location.replace(profile.role === 'staff' ? '/assistance.html' : '/')
   else await supabase.auth.signOut()
 }
 
@@ -40,13 +40,13 @@ form.addEventListener('submit', async (event) => {
       await supabase.auth.signOut()
       throw profileError
     }
-    if (profile?.role !== 'admin') {
+    if (!['admin', 'staff'].includes(profile?.role)) {
       await supabase.auth.signOut()
-      throw new Error('This account does not have administrator access.')
+      throw new Error('This account does not have staff access.')
     }
 
-    setMessage('Signed in. Opening the dashboard…')
-    window.location.replace('/')
+    setMessage('Signed in. Opening the staff workspace…')
+    window.location.replace(profile.role === 'staff' ? '/assistance.html' : '/')
   } catch (error) {
     setMessage(error.message || 'Unable to sign in.', 'error')
   } finally {

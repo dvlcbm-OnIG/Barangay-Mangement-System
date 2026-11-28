@@ -1,0 +1,887 @@
+# Feature Specification (YAML)
+# This is the source of truth. Markdown is auto-generated from this file.
+
+name: resident-portal-home
+number: 001
+branch: feat/001-resident-portal-home
+oneLiner: # Feature: Resident Portal Overview / Home
+
+Build a modern, responsive **Portal Overview / Home page** for the Client Portal of my Barangay Management System.
+
+This is only one feature of the system. Do not build the document request, complaint, incident report, or other full modules yet. Only create the Home page interface and connect it to existing data or backend functionality when available.
+
+## 1. Design and Layout
+
+Create a clean, professional, and user-friendly government portal design inspired by modern e-government websites.
+
+The design should:
+- Look professional, trustworthy, and organized.
+- Be easy to understand for residents of different ages.
+- Use a clean layout with proper spacing.
+- Use a consistent color palette suitable for a barangay government system.
+- Have a responsive design for desktop, tablet, and mobile.
+- Follow the existing design system and components of the project.
+- Avoid unnecessary animations, excessive gradients, and overcrowded cards.
+
+## 2. Sidebar Navigation
+
+Create a sidebar navigation containing:
+
+- Portal Home
+- Request Documents
+- Complaints
+- Incident Reports
+- Submit a Concern
+- Announcements
+- Events
+- My Transactions
+- Notifications
+- My Profile
+- Logout
+
+The Portal Home item should be highlighted as the currently active page.
+
+If these pages already exist, use their existing routes. If they do not exist, create navigation links or placeholders without implementing their full functionality.
+
+## 3. Welcome Section
+
+At the top of the Home page, display a personalized greeting.
+
+Example:
+
+"Good morning, Juan!"
+
+"Welcome to your Barangay Client Portal. Manage your requests and stay updated with your community."
+
+Display the resident's:
+- Full name
+- Profile picture or initials
+- Resident account status, if available
+
+Use the currently logged-in resident's information. Do not use hardcoded names or sample personal information in the actual application.
+
+## 4. Quick Access Actions
+
+Create four prominent quick-access cards or buttons:
+
+### Request a Document
+Description: Request barangay certificates and other official documents.
+
+### File a Complaint
+Description: Submit a complaint regarding a barangay-related issue.
+
+### Report an Incident
+Description: Report incidents that require barangay attention.
+
+### Submit a Concern
+Description: Send questions, suggestions, or concerns to the barangay office.
+
+Each action should have:
+- A simple and recognizable icon
+- A clear title
+- A short description
+- A clickable button or card
+
+Connect each action to its existing page or route if available.
+
+Do not create fake submission functionality. If the destination page is not yet implemented, show a clear placeholder or unavailable message.
+
+## 5. Transaction Status Overview
+
+Create a section called "My Transactions" or "Request Overview".
+
+Display summary cards for:
+
+- Pending
+- Processing
+- Approved
+- Rejected
+- Completed
+
+Each card should display the actual number of transactions belonging to the logged-in resident.
+
+The numbers must come from the database or existing API.
+
+If there is no backend connection yet, use clearly identified temporary mock data only during development.
+
+When the resident clicks a status card, navigate to the transaction list filtered by that status if the route already exists.
+
+## 6. Latest Barangay Announcements
+
+Create a section showing the latest barangay announcements.
+
+Each announcement should display:
+- Announcement title
+- Short description
+- Date published
+- Optional announcement image
+- Read More button
+
+Show the latest three announcements on the Home page.
+
+Use actual announcement data from the backend if available.
+
+If there are no announcements, display a friendly empty state such as:
+
+"No announcements available at the moment."
+
+## 7. Upcoming Barangay Events
+
+Create a section showing upcoming barangay events.
+
+Each event should display:
+- Event title
+- Event date
+- Event time
+- Location
+- Short description
+
+Show the next three upcoming events.
+
+Only display events whose dates are today or in the future.
+
+If there are no upcoming events, display:
+
+"No upcoming events at the moment."
+
+## 8. Notifications and Updates
+
+Create a small notification section displaying the latest resident-related updates.
+
+Examples:
+- Your document request is now processing.
+- Your complaint has been received.
+- Your incident report has been reviewed.
+- A new barangay announcement has been published.
+
+Display unread notification indicators when supported.
+
+Use actual notification data from the backend. Do not generate fake notifications in production.
+
+## 9. Recent Activity
+
+Create a "Recent Activity" section showing the resident's latest transactions and updates.
+
+Display:
+- Transaction or request title
+- Reference number
+- Date submitted
+- Current status
+
+Show a maximum of five recent activities.
+
+Include a "View All" link that navigates to the resident's transaction history.
+
+## 10. Functional Requirements
+
+- Use the currently authenticated resident's account.
+- Display only data that belongs to the logged-in resident.
+- Use reusable components where appropriate.
+- Include loading states while retrieving data.
+- Include error messages if data cannot be loaded.
+- Include empty states when no records are available.
+- Make buttons and navigation links functional.
+- Ensure the page works on different screen sizes.
+- Follow the existing project architecture and coding conventions.
+
+## 11. Security and Data Privacy
+
+- Residents must not be able to view another resident's transactions or personal information.
+- Do not expose sensitive personal information on the dashboard.
+- Do not store passwords or authentication tokens in frontend code.
+- Use the existing authentication and authorization system.
+- Protect resident-specific API requests using the backend.
+- Do not bypass existing security rules.
+
+## 12. Development Instructions
+
+Before writing code:
+
+1. Inspect the existing project structure.
+2. Identify the frontend framework and styling system.
+3. Identify the existing authentication system.
+4. Check whether announcement, event, transaction, and notification APIs already exist.
+5. Reuse existing components and database structures.
+6. Avoid modifying unrelated modules.
+
+After implementation:
+
+1. Explain which files were created or modified.
+2. Explain how the Home page works.
+3. Identify any backend endpoints or database tables that are missing.
+4. Test the page for responsiveness and functionality.
+5. Fix any errors caused by the implementation.
+
+The final result should be a polished, professional Resident Portal Home page that serves as the main dashboard for residents of the Barangay Management System.
+userQuery: >
+  # Feature: Resident Portal Overview / Home
+
+Build a modern, responsive **Portal Overview / Home page** for the Client Portal of my Barangay Management System.
+
+This is only one feature of the system. Do not build the document request, complaint, incident report, or other full modules yet. Only create the Home page interface and connect it to existing data or backend functionality when available.
+
+## 1. Design and Layout
+
+Create a clean, professional, and user-friendly government portal design inspired by modern e-government websites.
+
+The design should:
+- Look professional, trustworthy, and organized.
+- Be easy to understand for residents of different ages.
+- Use a clean layout with proper spacing.
+- Use a consistent color palette suitable for a barangay government system.
+- Have a responsive design for desktop, tablet, and mobile.
+- Follow the existing design system and components of the project.
+- Avoid unnecessary animations, excessive gradients, and overcrowded cards.
+
+## 2. Sidebar Navigation
+
+Create a sidebar navigation containing:
+
+- Portal Home
+- Request Documents
+- Complaints
+- Incident Reports
+- Submit a Concern
+- Announcements
+- Events
+- My Transactions
+- Notifications
+- My Profile
+- Logout
+
+The Portal Home item should be highlighted as the currently active page.
+
+If these pages already exist, use their existing routes. If they do not exist, create navigation links or placeholders without implementing their full functionality.
+
+## 3. Welcome Section
+
+At the top of the Home page, display a personalized greeting.
+
+Example:
+
+"Good morning, Juan!"
+
+"Welcome to your Barangay Client Portal. Manage your requests and stay updated with your community."
+
+Display the resident's:
+- Full name
+- Profile picture or initials
+- Resident account status, if available
+
+Use the currently logged-in resident's information. Do not use hardcoded names or sample personal information in the actual application.
+
+## 4. Quick Access Actions
+
+Create four prominent quick-access cards or buttons:
+
+### Request a Document
+Description: Request barangay certificates and other official documents.
+
+### File a Complaint
+Description: Submit a complaint regarding a barangay-related issue.
+
+### Report an Incident
+Description: Report incidents that require barangay attention.
+
+### Submit a Concern
+Description: Send questions, suggestions, or concerns to the barangay office.
+
+Each action should have:
+- A simple and recognizable icon
+- A clear title
+- A short description
+- A clickable button or card
+
+Connect each action to its existing page or route if available.
+
+Do not create fake submission functionality. If the destination page is not yet implemented, show a clear placeholder or unavailable message.
+
+## 5. Transaction Status Overview
+
+Create a section called "My Transactions" or "Request Overview".
+
+Display summary cards for:
+
+- Pending
+- Processing
+- Approved
+- Rejected
+- Completed
+
+Each card should display the actual number of transactions belonging to the logged-in resident.
+
+The numbers must come from the database or existing API.
+
+If there is no backend connection yet, use clearly identified temporary mock data only during development.
+
+When the resident clicks a status card, navigate to the transaction list filtered by that status if the route already exists.
+
+## 6. Latest Barangay Announcements
+
+Create a section showing the latest barangay announcements.
+
+Each announcement should display:
+- Announcement title
+- Short description
+- Date published
+- Optional announcement image
+- Read More button
+
+Show the latest three announcements on the Home page.
+
+Use actual announcement data from the backend if available.
+
+If there are no announcements, display a friendly empty state such as:
+
+"No announcements available at the moment."
+
+## 7. Upcoming Barangay Events
+
+Create a section showing upcoming barangay events.
+
+Each event should display:
+- Event title
+- Event date
+- Event time
+- Location
+- Short description
+
+Show the next three upcoming events.
+
+Only display events whose dates are today or in the future.
+
+If there are no upcoming events, display:
+
+"No upcoming events at the moment."
+
+## 8. Notifications and Updates
+
+Create a small notification section displaying the latest resident-related updates.
+
+Examples:
+- Your document request is now processing.
+- Your complaint has been received.
+- Your incident report has been reviewed.
+- A new barangay announcement has been published.
+
+Display unread notification indicators when supported.
+
+Use actual notification data from the backend. Do not generate fake notifications in production.
+
+## 9. Recent Activity
+
+Create a "Recent Activity" section showing the resident's latest transactions and updates.
+
+Display:
+- Transaction or request title
+- Reference number
+- Date submitted
+- Current status
+
+Show a maximum of five recent activities.
+
+Include a "View All" link that navigates to the resident's transaction history.
+
+## 10. Functional Requirements
+
+- Use the currently authenticated resident's account.
+- Display only data that belongs to the logged-in resident.
+- Use reusable components where appropriate.
+- Include loading states while retrieving data.
+- Include error messages if data cannot be loaded.
+- Include empty states when no records are available.
+- Make buttons and navigation links functional.
+- Ensure the page works on different screen sizes.
+- Follow the existing project architecture and coding conventions.
+
+## 11. Security and Data Privacy
+
+- Residents must not be able to view another resident's transactions or personal information.
+- Do not expose sensitive personal information on the dashboard.
+- Do not store passwords or authentication tokens in frontend code.
+- Use the existing authentication and authorization system.
+- Protect resident-specific API requests using the backend.
+- Do not bypass existing security rules.
+
+## 12. Development Instructions
+
+Before writing code:
+
+1. Inspect the existing project structure.
+2. Identify the frontend framework and styling system.
+3. Identify the existing authentication system.
+4. Check whether announcement, event, transaction, and notification APIs already exist.
+5. Reuse existing components and database structures.
+6. Avoid modifying unrelated modules.
+
+After implementation:
+
+1. Explain which files were created or modified.
+2. Explain how the Home page works.
+3. Identify any backend endpoints or database tables that are missing.
+4. Test the page for responsiveness and functionality.
+5. Fix any errors caused by the implementation.
+
+The final result should be a polished, professional Resident Portal Home page that serves as the main dashboard for residents of the Barangay Management System.
+summary: >
+  # Feature: Resident Portal Overview / Home
+
+Build a modern, responsive **Portal Overview / Home page** for the Client Portal of my Barangay Management System.
+
+This is only one feature of the system. Do not build the document request, complaint, incident report, or other full modules yet. Only create the Home page interface and connect it to existing data or backend functionality when available.
+
+## 1. Design and Layout
+
+Create a clean, professional, and user-friendly government portal design inspired by modern e-government websites.
+
+The design should:
+- Look professional, trustworthy, and organized.
+- Be easy to understand for residents of different ages.
+- Use a clean layout with proper spacing.
+- Use a consistent color palette suitable for a barangay government system.
+- Have a responsive design for desktop, tablet, and mobile.
+- Follow the existing design system and components of the project.
+- Avoid unnecessary animations, excessive gradients, and overcrowded cards.
+
+## 2. Sidebar Navigation
+
+Create a sidebar navigation containing:
+
+- Portal Home
+- Request Documents
+- Complaints
+- Incident Reports
+- Submit a Concern
+- Announcements
+- Events
+- My Transactions
+- Notifications
+- My Profile
+- Logout
+
+The Portal Home item should be highlighted as the currently active page.
+
+If these pages already exist, use their existing routes. If they do not exist, create navigation links or placeholders without implementing their full functionality.
+
+## 3. Welcome Section
+
+At the top of the Home page, display a personalized greeting.
+
+Example:
+
+"Good morning, Juan!"
+
+"Welcome to your Barangay Client Portal. Manage your requests and stay updated with your community."
+
+Display the resident's:
+- Full name
+- Profile picture or initials
+- Resident account status, if available
+
+Use the currently logged-in resident's information. Do not use hardcoded names or sample personal information in the actual application.
+
+## 4. Quick Access Actions
+
+Create four prominent quick-access cards or buttons:
+
+### Request a Document
+Description: Request barangay certificates and other official documents.
+
+### File a Complaint
+Description: Submit a complaint regarding a barangay-related issue.
+
+### Report an Incident
+Description: Report incidents that require barangay attention.
+
+### Submit a Concern
+Description: Send questions, suggestions, or concerns to the barangay office.
+
+Each action should have:
+- A simple and recognizable icon
+- A clear title
+- A short description
+- A clickable button or card
+
+Connect each action to its existing page or route if available.
+
+Do not create fake submission functionality. If the destination page is not yet implemented, show a clear placeholder or unavailable message.
+
+## 5. Transaction Status Overview
+
+Create a section called "My Transactions" or "Request Overview".
+
+Display summary cards for:
+
+- Pending
+- Processing
+- Approved
+- Rejected
+- Completed
+
+Each card should display the actual number of transactions belonging to the logged-in resident.
+
+The numbers must come from the database or existing API.
+
+If there is no backend connection yet, use clearly identified temporary mock data only during development.
+
+When the resident clicks a status card, navigate to the transaction list filtered by that status if the route already exists.
+
+## 6. Latest Barangay Announcements
+
+Create a section showing the latest barangay announcements.
+
+Each announcement should display:
+- Announcement title
+- Short description
+- Date published
+- Optional announcement image
+- Read More button
+
+Show the latest three announcements on the Home page.
+
+Use actual announcement data from the backend if available.
+
+If there are no announcements, display a friendly empty state such as:
+
+"No announcements available at the moment."
+
+## 7. Upcoming Barangay Events
+
+Create a section showing upcoming barangay events.
+
+Each event should display:
+- Event title
+- Event date
+- Event time
+- Location
+- Short description
+
+Show the next three upcoming events.
+
+Only display events whose dates are today or in the future.
+
+If there are no upcoming events, display:
+
+"No upcoming events at the moment."
+
+## 8. Notifications and Updates
+
+Create a small notification section displaying the latest resident-related updates.
+
+Examples:
+- Your document request is now processing.
+- Your complaint has been received.
+- Your incident report has been reviewed.
+- A new barangay announcement has been published.
+
+Display unread notification indicators when supported.
+
+Use actual notification data from the backend. Do not generate fake notifications in production.
+
+## 9. Recent Activity
+
+Create a "Recent Activity" section showing the resident's latest transactions and updates.
+
+Display:
+- Transaction or request title
+- Reference number
+- Date submitted
+- Current status
+
+Show a maximum of five recent activities.
+
+Include a "View All" link that navigates to the resident's transaction history.
+
+## 10. Functional Requirements
+
+- Use the currently authenticated resident's account.
+- Display only data that belongs to the logged-in resident.
+- Use reusable components where appropriate.
+- Include loading states while retrieving data.
+- Include error messages if data cannot be loaded.
+- Include empty states when no records are available.
+- Make buttons and navigation links functional.
+- Ensure the page works on different screen sizes.
+- Follow the existing project architecture and coding conventions.
+
+## 11. Security and Data Privacy
+
+- Residents must not be able to view another resident's transactions or personal information.
+- Do not expose sensitive personal information on the dashboard.
+- Do not store passwords or authentication tokens in frontend code.
+- Use the existing authentication and authorization system.
+- Protect resident-specific API requests using the backend.
+- Do not bypass existing security rules.
+
+## 12. Development Instructions
+
+Before writing code:
+
+1. Inspect the existing project structure.
+2. Identify the frontend framework and styling system.
+3. Identify the existing authentication system.
+4. Check whether announcement, event, transaction, and notification APIs already exist.
+5. Reuse existing components and database structures.
+6. Avoid modifying unrelated modules.
+
+After implementation:
+
+1. Explain which files were created or modified.
+2. Explain how the Home page works.
+3. Identify any backend endpoints or database tables that are missing.
+4. Test the page for responsiveness and functionality.
+5. Fix any errors caused by the implementation.
+
+The final result should be a polished, professional Resident Portal Home page that serves as the main dashboard for residents of the Barangay Management System.
+phase: Analysis
+sizeEstimate: M
+
+# Relationships
+relatedFeatures:
+  []
+
+technologies:
+  []
+
+relatedLinks:
+  []
+
+# Open questions (must be resolved before implementation)
+openQuestions:
+  []
+
+# Markdown content (the actual spec)
+content: |
+  ## Problem Statement
+
+  # Feature: Resident Portal Overview / Home
+
+Build a modern, responsive **Portal Overview / Home page** for the Client Portal of my Barangay Management System.
+
+This is only one feature of the system. Do not build the document request, complaint, incident report, or other full modules yet. Only create the Home page interface and connect it to existing data or backend functionality when available.
+
+## 1. Design and Layout
+
+Create a clean, professional, and user-friendly government portal design inspired by modern e-government websites.
+
+The design should:
+- Look professional, trustworthy, and organized.
+- Be easy to understand for residents of different ages.
+- Use a clean layout with proper spacing.
+- Use a consistent color palette suitable for a barangay government system.
+- Have a responsive design for desktop, tablet, and mobile.
+- Follow the existing design system and components of the project.
+- Avoid unnecessary animations, excessive gradients, and overcrowded cards.
+
+## 2. Sidebar Navigation
+
+Create a sidebar navigation containing:
+
+- Portal Home
+- Request Documents
+- Complaints
+- Incident Reports
+- Submit a Concern
+- Announcements
+- Events
+- My Transactions
+- Notifications
+- My Profile
+- Logout
+
+The Portal Home item should be highlighted as the currently active page.
+
+If these pages already exist, use their existing routes. If they do not exist, create navigation links or placeholders without implementing their full functionality.
+
+## 3. Welcome Section
+
+At the top of the Home page, display a personalized greeting.
+
+Example:
+
+"Good morning, Juan!"
+
+"Welcome to your Barangay Client Portal. Manage your requests and stay updated with your community."
+
+Display the resident's:
+- Full name
+- Profile picture or initials
+- Resident account status, if available
+
+Use the currently logged-in resident's information. Do not use hardcoded names or sample personal information in the actual application.
+
+## 4. Quick Access Actions
+
+Create four prominent quick-access cards or buttons:
+
+### Request a Document
+Description: Request barangay certificates and other official documents.
+
+### File a Complaint
+Description: Submit a complaint regarding a barangay-related issue.
+
+### Report an Incident
+Description: Report incidents that require barangay attention.
+
+### Submit a Concern
+Description: Send questions, suggestions, or concerns to the barangay office.
+
+Each action should have:
+- A simple and recognizable icon
+- A clear title
+- A short description
+- A clickable button or card
+
+Connect each action to its existing page or route if available.
+
+Do not create fake submission functionality. If the destination page is not yet implemented, show a clear placeholder or unavailable message.
+
+## 5. Transaction Status Overview
+
+Create a section called "My Transactions" or "Request Overview".
+
+Display summary cards for:
+
+- Pending
+- Processing
+- Approved
+- Rejected
+- Completed
+
+Each card should display the actual number of transactions belonging to the logged-in resident.
+
+The numbers must come from the database or existing API.
+
+If there is no backend connection yet, use clearly identified temporary mock data only during development.
+
+When the resident clicks a status card, navigate to the transaction list filtered by that status if the route already exists.
+
+## 6. Latest Barangay Announcements
+
+Create a section showing the latest barangay announcements.
+
+Each announcement should display:
+- Announcement title
+- Short description
+- Date published
+- Optional announcement image
+- Read More button
+
+Show the latest three announcements on the Home page.
+
+Use actual announcement data from the backend if available.
+
+If there are no announcements, display a friendly empty state such as:
+
+"No announcements available at the moment."
+
+## 7. Upcoming Barangay Events
+
+Create a section showing upcoming barangay events.
+
+Each event should display:
+- Event title
+- Event date
+- Event time
+- Location
+- Short description
+
+Show the next three upcoming events.
+
+Only display events whose dates are today or in the future.
+
+If there are no upcoming events, display:
+
+"No upcoming events at the moment."
+
+## 8. Notifications and Updates
+
+Create a small notification section displaying the latest resident-related updates.
+
+Examples:
+- Your document request is now processing.
+- Your complaint has been received.
+- Your incident report has been reviewed.
+- A new barangay announcement has been published.
+
+Display unread notification indicators when supported.
+
+Use actual notification data from the backend. Do not generate fake notifications in production.
+
+## 9. Recent Activity
+
+Create a "Recent Activity" section showing the resident's latest transactions and updates.
+
+Display:
+- Transaction or request title
+- Reference number
+- Date submitted
+- Current status
+
+Show a maximum of five recent activities.
+
+Include a "View All" link that navigates to the resident's transaction history.
+
+## 10. Functional Requirements
+
+- Use the currently authenticated resident's account.
+- Display only data that belongs to the logged-in resident.
+- Use reusable components where appropriate.
+- Include loading states while retrieving data.
+- Include error messages if data cannot be loaded.
+- Include empty states when no records are available.
+- Make buttons and navigation links functional.
+- Ensure the page works on different screen sizes.
+- Follow the existing project architecture and coding conventions.
+
+## 11. Security and Data Privacy
+
+- Residents must not be able to view another resident's transactions or personal information.
+- Do not expose sensitive personal information on the dashboard.
+- Do not store passwords or authentication tokens in frontend code.
+- Use the existing authentication and authorization system.
+- Protect resident-specific API requests using the backend.
+- Do not bypass existing security rules.
+
+## 12. Development Instructions
+
+Before writing code:
+
+1. Inspect the existing project structure.
+2. Identify the frontend framework and styling system.
+3. Identify the existing authentication system.
+4. Check whether announcement, event, transaction, and notification APIs already exist.
+5. Reuse existing components and database structures.
+6. Avoid modifying unrelated modules.
+
+After implementation:
+
+1. Explain which files were created or modified.
+2. Explain how the Home page works.
+3. Identify any backend endpoints or database tables that are missing.
+4. Test the page for responsiveness and functionality.
+5. Fix any errors caused by the implementation.
+
+The final result should be a polished, professional Resident Portal Home page that serves as the main dashboard for residents of the Barangay Management System.
+
+  ## Success Criteria
+
+  - [ ] TBD
+
+  ## Affected Areas
+
+  | Area | Impact | Reasoning |
+  | ---- | ------ | --------- |
+  | TBD  | TBD    | TBD       |
+
+  ## Dependencies
+
+  None identified.
+
+  ## Size Estimate
+
+  **M** - To be refined during research
+
+  ---
+
+  _Generated by feature agent — proceed with research_

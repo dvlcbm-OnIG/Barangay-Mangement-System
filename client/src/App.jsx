@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabase.js'
+import ComplaintReports from './ComplaintReports.jsx'
+import Appointments from './Appointments.jsx'
+import AssistancePage from './features/assistance/AssistancePage.jsx'
 import './App.css'
+import DocumentServices from './DocumentServices.jsx'
+import ResidentProfile from './ResidentProfile.jsx'
+import ResidentReview from './ResidentReview.jsx'
+import TransactionsPage from './features/transactions/pages/TransactionsPage.jsx'
+import ResidentDashboard from './ResidentDashboard.jsx'
+import NotificationsPage from './NotificationsPage.jsx'
+import FeedbackPage from './FeedbackPage.jsx'
+import AnnouncementsPage from './AnnouncementsPage.jsx'
+import ResidentPageLayout from './ResidentPageLayout.jsx'
 
 const adminAppUrl = import.meta.env.VITE_ADMIN_APP_URL
 const successMessage = 'Your account has been registered successfully. Please wait for barangay staff to verify your account.'
@@ -32,16 +44,21 @@ function PasswordField({ name, label, show, onToggle, autoComplete, placeholder 
 }
 
 function App() {
+  const [portalModule, setPortalModule] = useState('home')
   const [announcements, setAnnouncements] = useState([])
   const [announcementError, setAnnouncementError] = useState('')
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [residentStatus, setResidentStatus] = useState(null)
-  const [authLoading, setAuthLoading] = useState(true)
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('')
-  const [recoveryMode, setRecoveryMode] = useState(false)
+  const [recoveryMode, setRecoveryMode] = useState(() => {
+    const type = new URLSearchParams(window.location.hash.slice(1)).get('type')
+      || new URLSearchParams(window.location.search).get('type')
+    return type === 'invite' || type === 'recovery'
+  })
   const [authView, setAuthView] = useState('login')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -54,15 +71,12 @@ function App() {
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      setAuthLoading(false)
       return undefined
     }
 
     let active = true
     const authType = new URLSearchParams(window.location.hash.slice(1)).get('type')
       || new URLSearchParams(window.location.search).get('type')
-    if (authType === 'invite' || authType === 'recovery') setRecoveryMode(true)
-
     const loadProfile = async (nextSession) => {
       if (!active) return
       setSession(nextSession)
@@ -145,7 +159,7 @@ function App() {
         await supabase.auth.signOut()
         throw profileError
       }
-      if (!['resident', 'official', 'admin'].includes(linkedProfile?.role)) {
+      if (!['resident', 'official', 'admin', 'staff'].includes(linkedProfile?.role)) {
         await supabase.auth.signOut()
         throw new Error('This email is not linked to an active account.')
       }
@@ -291,6 +305,18 @@ function App() {
     }
   }
 
+  const navigateResident = (route) => {
+    if (route === 'home') { setPortalModule('home'); return }
+    if (route === 'announcements' || route === 'events') {
+      setPortalModule('home')
+      window.setTimeout(() => document.getElementById(route)?.scrollIntoView({ behavior: 'smooth' }), 100)
+      return
+    }
+    const destinations = { documents: 'documents', complaints: 'complaints', transactions: 'transactions', assistance: 'assistance', appointments: 'appointments', notifications: 'notifications', profile: 'profile', feedback: 'feedback', support: 'assistance' }
+    setPortalModule(destinations[route] || 'complaints')
+  }
+
+  if (window.location.pathname.replace(/\/$/, '') === '/announcements') return <AnnouncementsPage publicMode onBack={() => { window.location.href = '/' }} />
   if (!isSupabaseConfigured) {
     return <main className="setup-message">
       <h1>Finish connecting Supabase</h1>
@@ -406,10 +432,23 @@ function App() {
 
   const roleLabel = profile?.role === 'resident' ? 'Resident' : profile?.role === 'official' ? 'Official' : profile?.role === 'admin' ? 'Administrator' : 'Account'
 
+  if (session && profile?.role === 'resident' && portalModule === 'profile') return <ResidentProfile session={session} onBack={() => setPortalModule('home')} onNavigate={navigateResident} onSignOut={handleSignOut} />
+  if (session && profile?.role === 'resident' && portalModule === 'announcements') return <ResidentPageLayout session={session} title="Announcements" activePage="announcements" onNavigate={navigateResident} onSignOut={handleSignOut}><AnnouncementsPage onBack={() => setPortalModule('home')} /></ResidentPageLayout>
+  if (session && profile?.role === 'resident' && portalModule === 'feedback') return <FeedbackPage session={session} onSignOut={handleSignOut} onNavigate={navigateResident} />
+  if (session && ['staff','admin'].includes(profile?.role) && portalModule === 'resident-review') return <ResidentReview session={session} onBack={() => setPortalModule('complaints')} />
+  if (session && profile?.role === 'resident' && portalModule === 'documents') return <DocumentServices session={session} onBack={() => setPortalModule('home')} onNotifications={() => setPortalModule('notifications')} onSignOut={handleSignOut} onNavigate={navigateResident} />
+  if (session && profile?.role === 'resident' && portalModule === 'notifications') return <NotificationsPage session={session} onBack={() => setPortalModule('home')} onSignOut={handleSignOut} onNavigate={navigateResident} />
+  if (session && profile?.role === 'resident' && portalModule === 'appointments') return <ResidentPageLayout session={session} title="Appointments" activePage="appointments" onNavigate={navigateResident} onSignOut={handleSignOut}><Appointments session={session} onBack={() => setPortalModule('home')} /></ResidentPageLayout>
+  if (session && profile?.role === 'resident' && portalModule === 'assistance') return <ResidentPageLayout session={session} title="My Requests" activePage="transactions" onNavigate={navigateResident} onSignOut={handleSignOut}><AssistancePage session={session} onBack={() => setPortalModule('complaints')} /></ResidentPageLayout>
+  if (session && profile?.role === 'resident' && portalModule === 'transactions') return <TransactionsPage session={session} onBack={() => setPortalModule('home')} onSignOut={handleSignOut} onNavigate={navigateResident} onServiceNavigate={(service) => setPortalModule(service === 'document_request' ? 'documents' : service === 'appointment' ? 'appointments' : service === 'assistance' ? 'assistance' : 'complaints')} />
+  if (session && profile?.role === 'resident' && portalModule === 'home') return <ResidentDashboard session={session} onSignOut={handleSignOut} onReports={() => setPortalModule('complaints')} onDocuments={() => setPortalModule('documents')} onNotifications={() => setPortalModule('notifications')} onTransactions={() => setPortalModule('transactions')} onAssistance={() => setPortalModule('assistance')} onAppointments={() => setPortalModule('appointments')} onProfile={() => setPortalModule('profile')} onFeedback={() => setPortalModule('feedback')} onAnnouncements={() => setPortalModule('announcements')} />
+  if (session && ['resident', 'staff', 'admin'].includes(profile?.role)) return <ComplaintReports session={session} onSignOut={handleSignOut} onBack={() => setPortalModule('home')} onDocuments={() => setPortalModule('documents')} onNotifications={() => setPortalModule('notifications')} onAssistance={() => setPortalModule('assistance')} onTransactions={() => setPortalModule('transactions')} onAppointments={() => setPortalModule('appointments')} onProfile={() => setPortalModule('profile')} onResidentReview={() => setPortalModule('resident-review')} onNavigate={navigateResident} />
+
   return (
     <main className="portal">
       <header className="portal-header">
         <a className="brand" href="/"><BrandMark /> Barangay Portal</a>
+        <a className="text-button" href="/announcements">Barangay announcements</a>
         {session && <button className="text-button" type="button" onClick={handleSignOut}>Sign out</button>}
       </header>
 
