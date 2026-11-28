@@ -69,7 +69,7 @@ async function listRecords(resource, table, url) {
     query = query.order('id', { ascending: true })
     const search = url.searchParams.get('search')?.trim()
     if (search) {
-      const fields = ['resident_id', 'full_name', 'address', 'contact_number', 'civil_status', 'sex', 'birth_date']
+      const fields = ['resident_id', 'full_name', 'address', 'contact_number', 'email', 'username', 'account_status', 'barangay', 'city_municipality', 'civil_status', 'sex', 'birth_date']
       const clauses = search.split(/\s+/).filter(Boolean).flatMap((term) => {
         const escaped = term.replace(/[\\,"()]/g, '\\$&')
         return fields.map((field) => `${field}.ilike.%${escaped}%`)

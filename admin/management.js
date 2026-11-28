@@ -13,11 +13,19 @@ const definitions = {
       { name: "sex", label: "Sex", type: "select", required: true, options: ["Male", "Female", "Other"] },
       { name: "address", label: "Address", type: "text", required: true },
       { name: "contact_number", label: "Contact Number", type: "tel" },
+      { name: "email", label: "Email", type: "email", editable: false },
       {
         name: "civil_status",
         label: "Civil Status",
         type: "select",
         options: ["Single", "Married", "Widowed", "Separated"],
+      },
+      {
+        name: "account_status",
+        label: "Account Status",
+        type: "select",
+        required: true,
+        options: ["Pending Verification", "Verified", "Rejected"],
       },
     ],
     paginated: true,
@@ -158,6 +166,9 @@ if (definition && await adminAuthReady) {
     }
     if (payload.contact_number && !/^[0-9+().\-\s]{7,20}$/.test(payload.contact_number)) {
       return "Contact number must contain 7 to 20 valid characters.";
+    }
+    if (moduleName === "residents" && payload.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
+      return "Enter a valid email address.";
     }
     if (definition.validate) return definition.validate(payload);
     return null;

@@ -2,23 +2,24 @@
 
 ## Project status
 
-- `client/` is a React + Vite resident portal with email/password sign-in, password reset, and public announcements.
+- `client/` is a React + Vite resident portal with email/password sign-in, public resident registration, password reset, and public announcements.
 - `admin/` is now a separate Vite app. Its existing management pages use Supabase Auth and the Supabase Data API for residents, document requests, complaints, officials, announcements, and the admin dashboard.
 - `backend/` remains the legacy Express + Postgres app. Its custom username/password sessions are no longer used by the updated admin pages. Keep it available until any old accounts and other deployments have been moved.
 - Existing Supabase tables are present, have RLS enabled, but had no policies. The remote Supabase migration history was empty.
 
-## Local migrations prepared
+## Supabase migrations
 
 1. `supabase/migrations/20261128000100_legacy_schema_baseline.sql` records the existing table structure using `CREATE TABLE/INDEX IF NOT EXISTS`. It adds no sample rows and does not overwrite existing table data.
 2. `supabase/migrations/20261128000200_auth_roles_and_rls.sql` adds the protected `app_user_profiles` role links, admin checks, row policies, the admin dashboard RPC, and limited table grants.
+3. `supabase/migrations/20261128000300_public_resident_registration.sql` adds resident contact/account fields and a secure `auth.users` trigger. A successful Auth signup creates the Supabase Auth identity, a linked resident row, and a resident role row together. The resident record starts at `Pending Verification`; an admin can change it to `Verified` in Resident Records. Passwords are stored only by Supabase Auth.
 
 The policies allow public reads of announcements dated today or earlier; admins can manage the console records; a signed-in resident or official can read only records linked to their profile. The old `users` password table and legacy migration table remain inaccessible through the Supabase Data API.
 
-The dry-run listed both migrations as pending. It did not execute or validate the SQL. No hosted migration or Auth setting has been changed. Do not run a real `db push` until you choose to apply the reviewed migrations.
+The first two migrations were applied to the hosted Supabase project. Migration 003 is the new signup feature and still needs to be reviewed and applied before registration can work in production.
 
 ## Sign-in and account setup
 
-Both apps use email and password. Public self-registration is not part of this flow: a trusted admin creates resident/official invitations through `create-profile-account`, and the invited person chooses a password from the email link. The first admin must be created separately in Supabase Auth, then given an `admin` row in `app_user_profiles` by a trusted setup step.
+Both apps use email and password. Residents can register from the client portal. Supabase Auth creates their login identity; the database trigger creates the resident/profile records and marks the account `Pending Verification`. Admins approve or reject registrations in the Resident Records page by changing Account Status. The first admin still must be created separately in Supabase Auth, then given an `admin` row in `app_user_profiles` by a trusted setup step.
 
 Legacy accounts use custom scrypt password hashes. Those hashes cannot be copied into Supabase Auth. Invite existing users or have them reset their passwords as accounts are moved. The old Express login can remain temporarily for users who have not moved.
 

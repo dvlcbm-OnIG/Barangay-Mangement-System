@@ -173,6 +173,14 @@
               <option value="Separated">Separated</option>
             </select>
           </label>
+          <label>
+            Account Status
+            <select name="account_status" required>
+              <option value="Verified" selected>Verified</option>
+              <option value="Pending Verification">Pending Verification</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </label>
           <div style="display:flex; align-items:end;">
             <button type="submit" id="submit-button">Add Resident</button>
           </div>
@@ -195,7 +203,9 @@
                 <th>Sex</th>
                 <th>Address</th>
                 <th>Contact</th>
+                <th>Email</th>
                 <th>Civil Status</th>
+                <th>Account Status</th>
                 <th>Action</th>
               </tr>
             </thead>
