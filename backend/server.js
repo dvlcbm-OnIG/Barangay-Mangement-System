@@ -28,7 +28,10 @@ async function startServer() {
   try {
     await pool.query("SELECT 1");
     await ensureDatabaseSchema();
-    await seedDemoData();
+    // Never populate a live database with demo residents or transactions.
+    if (process.env.NODE_ENV !== "production") {
+      await seedDemoData();
+    }
     const adminCreated = await createConfiguredAdmin();
     if (adminCreated) console.log("Created or synchronized the configured administrator account");
     if (!process.env.ADMIN_USERNAME && !process.env.ADMIN_PASSWORD) {

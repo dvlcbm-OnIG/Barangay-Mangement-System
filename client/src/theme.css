@@ -1,0 +1,146 @@
+:root {
+  font-family: "Host Grotesk", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+  --portal-blue: #2e5bff;
+  --portal-ink: #17243a;
+  --portal-muted: #617087;
+  --portal-line: #e2e8f0;
+  --portal-mist: #f5f7fb;
+  --portal-blue-soft: #edf2ff;
+}
+
+body { color: var(--portal-ink); background: var(--portal-mist); }
+button, input, select, textarea { font-family: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--portal-blue) 28%, transparent);
+  outline-offset: 2px;
+}
+
+/* A consistent, quiet surface treatment across resident pages and feature modules. */
+[class*="-card"], [class$="-panel"], [class*="-list"], [class*="-form-card"] {
+  border-color: var(--portal-line);
+}
+[class*="-card"], [class$="-panel"], [class*="-form-card"] { border-radius: 14px; }
+[class*="-hero"] { border-radius: 16px; }
+
+/* Put the chosen blue on the actions and selected navigation states in every module. */
+.auth-card > button:not(.text-button), .button-link,
+.primary-button, .button-primary, .appointment-primary, .ann-primary,
+.report-primary, .tx-primary, .assistance-primary {
+  border-radius: 999px !important;
+  background: var(--portal-blue) !important;
+  color: #fff !important;
+}
+.primary-button:hover, .button-primary:hover, .appointment-primary:hover,
+.ann-primary:hover, .report-primary:hover, .tx-primary:hover, .assistance-primary:hover {
+  background: #234be0 !important;
+}
+.resident-nav-link.active, .ann-nav-active, .category-scroller button.active,
+.archive-toggle.selected, .view-toggle button.active, .appointment-type-option.selected,
+.slot-button.selected, .calendar-grid button.chosen, .selected-document {
+  border-color: color-mix(in srgb, var(--portal-blue) 28%, var(--portal-line));
+  background: var(--portal-blue-soft);
+  color: var(--portal-blue);
+}
+.resident-nav-link.active { border-radius: 10px; }
+
+/* Keep success, warning, and error meanings clear after the brand palette shifts to blue. */
+.status-resolved, .status-completed, .status-verified, .tx-badge.success, .request-status.status-completed {
+  background: rgb(233, 236, 243) !important;
+  border-color: rgb(206, 213, 228) !important;
+  color: rgb(56, 74, 111) !important;
+}
+.status-action-required, .status-submitted, .status-requested, .tx-badge.pending {
+  color: #806319;
+}
+.status-cancelled, .status-no-show, .tx-badge.danger { color: #a34c46; }
+
+@media (max-width: 760px) {
+  body { background: #fff; }
+}
+
+/* Keep the sidebar visually fixed while navigation changes the page. */
+.resident-nav-rail .resident-nav-link,
+.resident-nav-rail .resident-nav-link.active,
+.resident-nav-rail .resident-nav-link:hover,
+.resident-nav-rail .resident-nav-link.active:hover {
+  transform: none !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  color: #68786e !important;
+  font-weight: 590 !important;
+}
+.resident-nav-rail .resident-nav-link::before { display: none !important; }
+.resident-nav-rail .resident-nav-link > svg,
+.resident-nav-rail .resident-nav-link.active > svg { color: #829188 !important; }
+
+/* Match the same compact "Your Space" rail on every resident screen. */
+.resident-sidebar.resident-nav-rail {
+  width: 216px !important;
+  padding: 17px 8px 16px !important;
+  border-right-color: #edf0ef !important;
+}
+.resident-nav-rail ~ .resident-main { margin-left: 216px; }
+.resident-nav-rail .brand, .resident-nav-rail .sidebar-community { display: none !important; }
+.resident-nav-rail .nav-label {
+  margin: 0 8px 14px !important;
+  color: #8b9993 !important;
+  font-size: 9px !important;
+  letter-spacing: .12em !important;
+}
+.resident-nav-rail nav { gap: 0 !important; }
+.resident-nav-rail .resident-nav-link {
+  min-height: 40px !important;
+  gap: 11px !important;
+  padding: 0 9px !important;
+  border-radius: 5px !important;
+  font-size: 12px !important;
+}
+.resident-nav-rail .resident-nav-link > svg { width: 16px; height: 16px; }
+.resident-nav-rail .notification-nav-count {
+  display: inline-grid;
+  min-width: 17px;
+  height: 17px;
+  margin-left: auto;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 50%;
+  background: #edf0f6;
+  color: #43516d;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+}
+.resident-nav-rail .sidebar-help {
+  gap: 6px;
+  margin: auto 0 16px !important;
+  padding: 12px !important;
+  border-color: #e8edeb !important;
+  border-radius: 10px !important;
+  background: #fbfcfb !important;
+}
+.resident-nav-rail .sidebar-help > span:not(.help-icon) { font-size: 10px; }
+.resident-nav-rail .logout-link {
+  min-height: 52px !important;
+  border-top: 1px solid #eff2f0 !important;
+  border-radius: 0 !important;
+  padding-top: 0 !important;
+}
+
+@media (max-width: 760px) {
+  .resident-nav-rail {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: min(216px, 84vw) !important;
+    padding-top: 17px !important;
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+    box-shadow: 16px 0 50px rgba(24, 36, 59, .09);
+  }
+  .resident-nav-rail.sidebar-open { transform: translateX(0) !important; }
+  .resident-nav-rail nav { display: grid !important; overflow: auto; }
+  .resident-nav-rail ~ .resident-main { margin-left: 0 !important; }
+  .mobile-menu-button { display: grid !important; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; }
+  .nav-scrim { position: fixed; inset: 0; z-index: 45; display: block; visibility: hidden; border: 0; background: rgba(24, 29, 38, .44); opacity: 0; }
+  .nav-scrim.visible { visibility: visible; opacity: 1; }
+}

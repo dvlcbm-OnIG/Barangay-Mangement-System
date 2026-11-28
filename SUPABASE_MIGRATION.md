@@ -5,17 +5,21 @@
 - `client/` is a React + Vite resident portal with email/password sign-in, public resident registration, password reset, and public announcements.
 - `admin/` is now a separate Vite app. Its existing management pages use Supabase Auth and the Supabase Data API for residents, document requests, complaints, officials, announcements, and the admin dashboard.
 - `backend/` remains the legacy Express + Postgres app. Its custom username/password sessions are no longer used by the updated admin pages. Keep it available until any old accounts and other deployments have been moved.
-- Existing Supabase tables are present, have RLS enabled, but had no policies. The remote Supabase migration history was empty.
+- The hosted project's migration history currently contains `20261128000100` through `20261128000400`. Versions 001–003 also exist locally, but version 004 has no matching local migration file. A hosted dry run therefore stops with `DbPushMissingLocalError` before it can preview the newer local migrations.
+- A read-only hosted schema inspection on 2026-11-28 found only the eight legacy public tables (`announcements`, `app_user_profiles`, `complaints`, `document_requests`, `officials`, `residents`, `schema_migrations`, and `users`). All eight have RLS enabled. No Storage buckets were present.
+- The new local migrations 005, 006, 010, 011, and 012 are not recorded in hosted migration history and their tables and Storage buckets are not present there. The newer portal modules will not work against the hosted project until migration history is reconciled and these migrations are safely applied.
 
 ## Supabase migrations
 
 1. `supabase/migrations/20261128000100_legacy_schema_baseline.sql` records the existing table structure using `CREATE TABLE/INDEX IF NOT EXISTS`. It adds no sample rows and does not overwrite existing table data.
 2. `supabase/migrations/20261128000200_auth_roles_and_rls.sql` adds the protected `app_user_profiles` role links, admin checks, row policies, the admin dashboard RPC, and limited table grants.
-3. `supabase/migrations/20261128000300_public_resident_registration.sql` adds resident contact/account fields and a secure `auth.users` trigger. A successful Auth signup creates the Supabase Auth identity, a linked resident row, and a resident role row together. The resident record starts at `Pending Verification`; an admin can change it to `Verified` in Resident Records. Passwords are stored only by Supabase Auth.
+3. `supabase/migrations/20261128000300_public_resident_registration.sql` adds resident contact/account fields and a secure `auth.users` trigger. A successful Auth signup creates the Supabase Auth identity, a linked resident row, and a resident role row together. The resident record starts at `Pending Verification`; an admin can change it to `Verified` in Resident Records. Passwords are stored only by Supabase Auth. This version is recorded as applied remotely.
+
+The hosted history also contains version `20261128000400`, but the corresponding migration file is missing from this checkout. Do not push the pending migrations or repair the remote history until that migration is recovered or the hosted schema and migration ledger are reconciled deliberately. The audit used read-only queries and did not modify the hosted database.
 
 The policies allow public reads of announcements dated today or earlier; admins can manage the console records; a signed-in resident or official can read only records linked to their profile. The old `users` password table and legacy migration table remain inaccessible through the Supabase Data API.
 
-The first two migrations were applied to the hosted Supabase project. Migration 003 is the new signup feature and still needs to be reviewed and applied before registration can work in production.
+The hosted migration ledger records 001–004, including the public registration migration 003. The contents and purpose of remote version 004 still need to be recovered because its local file is missing.
 
 ## Sign-in and account setup
 
@@ -81,8 +85,8 @@ npm run preview
 
 ## Hosted setup sequence
 
-1. Review the two migration files locally.
-2. When you explicitly decide to change the hosted database, run `npx supabase db push --remote` yourself from the project root. It will apply the two migrations and record their versions. Do not add `--yes`; read the CLI's target and confirmation prompt before accepting.
+1. Recover or reconcile remote migration `20261128000400` and its schema before attempting a hosted migration push.
+2. Review all pending local migration files and preview them against the intended target. The current hosted dry run fails because version 004 is missing locally; do not push until the history discrepancy is resolved.
 3. In Supabase Authentication, enable Email sign-in. Create the first administrator account through the Dashboard, then add that user to `app_user_profiles` with role `admin` through a trusted SQL Editor action. Never grant the role through user metadata or public signup.
 4. In the Dashboard's Auth URL settings, allow the local URLs above and both production app URLs. Set the production Site URL to the client app. Configure email confirmation/recovery and production SMTP before sending real invitations.
 5. Deploy the trusted invite function only after migrations are applied. It checks the caller's database-backed admin role, invites by email, and links the invitation to a resident or official. It uses the platform's server-side service-role environment; that key is never in frontend code.
@@ -107,7 +111,7 @@ To preview the local migrations without applying them:
 npx supabase db push --dry-run --remote
 ```
 
-The preview lists pending migrations; it does not run their SQL. A real push changes the hosted project and should only happen when you choose to apply it.
+The current preview stops at the missing local version 004, before it can list the pending migrations. It does not run SQL. Do not push until the remote migration discrepancy is reconciled.
 
 To deploy the invite function without Docker, the CLI supports API bundling:
 
