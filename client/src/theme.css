@@ -59,6 +59,144 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   body { background: #fff; }
 }
 
+/* Prevent long text and wide controls from pushing past their page columns. */
+.resident-shell, .resident-main, .resident-content, .portal, .announcements-shell,
+.ann-main, .feedback-main, .notification-main, .tx-content, .profile-page,
+.reports-content, .services-content, .resident-content > *, .resident-main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+img, video, canvas, iframe { max-width: 100%; }
+input, select, textarea, button { min-width: 0; max-width: 100%; }
+label, fieldset, form { min-width: 0; }
+[class*="grid"] > *, [class*="layout"] > *, [class*="row"] > * { min-width: 0; }
+p, h1, h2, h3, h4, td, th, dd, a, button, label, small, time {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.resident-main, .resident-content, .ann-main, .ann-article, .feedback-content,
+.notification-content, .services-content, .reports-content, .profile-page,
+.assistance-page, .appointment-page, .tx-content {
+  width: 100%;
+}
+.request-table-wrap, .tx-list, .feedback-history-list, .report-list,
+.request-list, .notification-list { max-width: 100%; overflow-x: auto; }
+
+/* Shared page, card, heading, and form rules keep feature pages in one system. */
+.resident-shell, .announcements-shell { background: var(--portal-mist); color: var(--portal-ink); }
+.resident-content, .profile-page, .ann-main, .feedback-content,
+.notification-content, .services-content, .reports-content, .tx-content {
+  margin-inline: auto;
+  font-family: inherit;
+}
+.resident-content h1, .profile-page h1, .ann-main h1, .feedback-content h1,
+.notification-content h1, .services-content h1, .reports-content h1, .tx-content h1 {
+  color: var(--portal-ink);
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.resident-content h2, .profile-page h2, .ann-main h2, .feedback-content h2,
+.notification-content h2, .services-content h2, .reports-content h2, .tx-content h2 {
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.resident-topbar, .announcements-topbar {
+  border-bottom-color: var(--portal-line);
+  background-color: #fff;
+}
+[class*="-card"], [class$="-panel"], [class*="-form-card"] {
+  border-color: var(--portal-line);
+  border-radius: 14px;
+}
+input, select, textarea {
+  max-width: 100%;
+  border-radius: 9px;
+  line-height: 1.4;
+}
+
+/* Consistent page gutters and headings as the available width narrows. */
+@media (max-width: 1100px) {
+  .ann-content-layout { grid-template-columns: minmax(0, 1fr); }
+  .events-panel { width: 100%; }
+  .ann-main { padding-inline: 22px; }
+  .announcements-topbar { gap: 18px; }
+  .announcements-topbar nav { gap: 14px; }
+  .resident-content, .feedback-content, .notification-content, .services-content,
+  .reports-content, .tx-content { padding-inline: clamp(16px, 3vw, 30px); }
+}
+
+@media (max-width: 760px) {
+  .resident-content, .feedback-content, .notification-content, .services-content,
+  .reports-content, .tx-content, .profile-page, .ann-main { padding-inline: 16px; }
+  .resident-topbar, .feedback-topbar { min-height: 58px; height: auto; flex-wrap: wrap; gap: 9px; padding: 9px 15px; }
+  .topbar-heading { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+  .topbar-heading strong, .resident-topbar > span { min-width: 0; overflow-wrap: anywhere; }
+  .resident-topbar .user-chip, .resident-topbar .topbar-resident-label { max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .announcements-topbar { position: relative; flex-wrap: wrap; gap: 9px 14px; padding: 12px 16px; }
+  .announcements-topbar nav { order: 3; flex: 1 1 100%; min-width: 0; gap: 16px; overflow-x: auto; padding: 7px 0 2px; white-space: nowrap; }
+  .ann-page-heading, .tx-page-heading, .tx-detail-head, .feedback-page-heading,
+  .notification-page-heading, .profile-title, .service-page-heading,
+  .assistance-section-heading, .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ann-search { width: 100%; }
+  .featured-announcement { grid-template-columns: minmax(0, 1fr); }
+  .featured-art { min-height: 170px; grid-row: 1; }
+  .featured-copy { min-width: 0; padding: 20px; }
+  .ann-content-layout, .tx-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .ann-card-grid, .feedback-transaction-grid, .document-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tx-page-heading, .tx-detail-head { display: flex; }
+  .tx-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tx-search, .tx-clear { grid-column: 1 / -1; }
+  .tx-row { flex-wrap: wrap; align-items: flex-start; }
+  .tx-row-main { flex: 1 1 100%; }
+  .tx-open { margin-left: auto; }
+  .appointment-hero { align-items: flex-start; flex-direction: column; }
+  .appointment-type-grid, .form-grid, .profile-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-details { grid-template-columns: minmax(0, 1fr); }
+  .archive-toolbar, .events-heading, .notification-toolbar, .feedback-history-tools { flex-wrap: wrap; }
+}
+
+@media (max-width: 560px) {
+  .resident-content, .feedback-content, .notification-content, .services-content,
+  .reports-content, .tx-content, .profile-page, .ann-main { padding-inline: 13px; }
+  .ann-card-grid, .feedback-transaction-grid, .feedback-action-grid,
+  .document-grid, .quick-grid, .appointment-type-grid, .form-grid,
+  .profile-form-grid, .detail-grid, .tx-facts, .report-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tx-filters { grid-template-columns: minmax(0, 1fr); }
+  .tx-search, .tx-clear { grid-column: auto; }
+  .tx-row-meta { gap: 12px; }
+  .tx-row-title { align-items: flex-start; }
+  .tx-row-title h2 { min-width: 0; }
+  .report-row, .request-row, .event-row { flex-wrap: wrap; }
+  .report-row-main, .request-main, .event-row-copy { flex: 1 1 calc(100% - 54px); }
+  .report-row-end { flex: 1 1 100%; justify-content: flex-start; }
+  .feedback-section-heading, .notification-detail-header, .notification-heading-actions { align-items: flex-start; flex-wrap: wrap; }
+  .appointment-review div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .event-facts { grid-template-columns: minmax(0, 1fr); }
+  .report-form-actions, .modal-footer, .review-actions { flex-wrap: wrap; }
+  .report-form-actions > *, .modal-footer > *, .review-actions > * { flex: 1 1 100%; }
+  .ann-page-heading h1, .notification-page-heading h1, .tx-page-heading h1,
+  .feedback-page-heading h1, .profile-title h1, .service-page-heading h1 { font-size: clamp(25px, 8vw, 34px); }
+  .ann-article-art { height: 170px; }
+  .ann-article-content, .tx-facts dd, .review-details dd { overflow-wrap: anywhere; }
+}
+
+@media (max-width: 380px) {
+  .resident-content, .feedback-content, .notification-content, .services-content,
+  .reports-content, .tx-content, .profile-page, .ann-main { padding-inline: 10px; }
+  .resident-topbar, .feedback-topbar { padding-inline: 10px; }
+  .announcements-topbar nav { gap: 12px; }
+  .tx-row-meta { flex-direction: column; }
+  .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Keep the sidebar visually fixed while navigation changes the page. */
 .resident-nav-rail .resident-nav-link,
 .resident-nav-rail .resident-nav-link.active,
