@@ -1,3 +1,6 @@
+import { supabaseFetch } from './data.js'
+import { adminAuthReady } from './auth.js'
+
 const definitions = {
   residents: {
     endpoint: "/resident",
@@ -109,7 +112,7 @@ const definitions = {
 const moduleName = document.body.dataset.module;
 const definition = definitions[moduleName];
 
-if (definition) {
+if (definition && await adminAuthReady) {
   const form = document.getElementById(definition.formId);
   const tableBody = document.getElementById(definition.bodyId);
   const table = tableBody.closest("table");
@@ -307,7 +310,7 @@ if (definition) {
     let page = 1;
     let totalPages = 1;
     do {
-      const result = await parseResponse(await fetch(`/resident?page=${page}&limit=100`));
+      const result = await parseResponse(await supabaseFetch(`/resident?page=${page}&limit=100`));
       residents.push(...(result.data || []));
       totalPages = result.totalPages || 1;
       page += 1;
@@ -330,7 +333,7 @@ if (definition) {
       url.searchParams.set("limit", "10");
       url.searchParams.set("search", searchQuery);
     }
-    const result = await parseResponse(await fetch(url));
+    const result = await parseResponse(await supabaseFetch(url));
     const entries = definition.paginated ? result.data || [] : result;
     records.clear();
     tableBody.replaceChildren();
@@ -355,7 +358,7 @@ if (definition) {
     return payload;
   };
 
-  form.addEventListener("submit", async (event) => {
+  if (moduleName !== "complaints") form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submitButton = form.querySelector('button[type="submit"]');
     if (!form.reportValidity()) return;
@@ -371,13 +374,16 @@ if (definition) {
     const submitLabel = submitButton.textContent;
     submitButton.textContent = "Saving...";
     try {
-      await parseResponse(await fetch(definition.endpoint, {
+      const createdRecord = await parseResponse(await supabaseFetch(definition.endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       }));
       form.reset();
       setMessage("Record created successfully.");
+      window.dispatchEvent(new CustomEvent("admin:record-created", {
+        detail: { resource: moduleName, record: createdRecord },
+      }));
       currentPage = 1;
       try {
         await loadRecords();
@@ -425,7 +431,7 @@ if (definition) {
       row.setAttribute("aria-busy", "true");
       button.textContent = "Saving...";
       try {
-        const updatedRecord = await parseResponse(await fetch(`${definition.endpoint}/${encodeURIComponent(id)}`, {
+        const updatedRecord = await parseResponse(await supabaseFetch(`${definition.endpoint}/${encodeURIComponent(id)}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
@@ -457,7 +463,7 @@ if (definition) {
       button.disabled = true;
       button.textContent = "Deleting...";
       try {
-        await parseResponse(await fetch(`${definition.endpoint}/${encodeURIComponent(id)}`, { method: "DELETE" }));
+        await parseResponse(await supabaseFetch(`${definition.endpoint}/${encodeURIComponent(id)}`, { method: "DELETE" }));
         setMessage("Record deleted successfully.");
         try {
           await loadRecords();
@@ -502,6 +508,14 @@ if (definition) {
     button.value = value;
     button.textContent = label;
     return button;
+  }
+
+  if (moduleName === "complaints") {
+    window.addEventListener("admin:record-created", (event) => {
+      if (event.detail?.resource === moduleName) {
+        loadRecords().catch((error) => setMessage(error.message, "error"));
+      }
+    });
   }
 
   if (definition.paginated) {

@@ -1,96 +1,117 @@
-# Supabase migration notes
+# Supabase setup and migration guide
 
-## Current project layout
+## Project status
 
-- `client/` is the React 19 + Vite client. Its Supabase client already exists at `client/src/lib/supabase.js` and reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
-- `admin/` is the existing static HTML/CSS/JavaScript admin UI. Its pages call the Express routes below; it is not yet wired to Supabase Auth or the Data API.
-- `backend/` is an Express + `pg` application. It owns the current login/session flow, request validation, and CRUD operations.
-- `backend/models/databaseSetup.js` creates the legacy schema and demo seed records. `backend/migrations/` contains four incremental migrations.
-- `supabase/config.jsonc` is CLI configuration. The repo is linked to a hosted Supabase project.
+- `client/` is a React + Vite resident portal with email/password sign-in, password reset, and public announcements.
+- `admin/` is now a separate Vite app. Its existing management pages use Supabase Auth and the Supabase Data API for residents, document requests, complaints, officials, announcements, and the admin dashboard.
+- `backend/` remains the legacy Express + Postgres app. Its custom username/password sessions are no longer used by the updated admin pages. Keep it available until any old accounts and other deployments have been moved.
+- Existing Supabase tables are present, have RLS enabled, but had no policies. The remote Supabase migration history was empty.
 
-## Existing behavior and intended Supabase destination
+## Local migrations prepared
 
-| Existing behavior | Current location | Intended destination |
-| --- | --- | --- |
-| Login, logout, current session | `backend/auth.js`, `backend/controllers/apiController.js`, `backend/models/userModel.js` | Supabase Auth sessions. The current username/password table uses custom scrypt hashes; migrate accounts through password resets/invitations, not by copying those hashes. |
-| Admin role checks | Express `requireAdmin` and `users.role` | A protected role row linked to `auth.users`, with database RLS policies. Never trust browser-editable user metadata. |
-| Create resident/official login | `POST /account`, `userModel.createProfileAccount` | Trusted Edge Function using Auth Admin APIs after checking the caller's database-backed admin role. The current DB transaction/unique-link rules must be retained. |
-| Dashboard totals | `dashboardModel.getSummary` | `public.get_admin_dashboard_summary()` RPC, gated by the database-backed admin role. |
-| Residents, officials, announcements CRUD | API routes + resource models | Supabase Data API under admin-only RLS; announcements dated today or earlier are publicly readable. |
-| Document requests and complaints CRUD | API routes + models/controller | Admin-only management plus read access to a signed-in resident's own linked rows. Submissions remain admin-only until the citizen workflow is confirmed. |
-| Resident search and pagination | `residentModel.findPage` | Filtered/paginated Supabase queries with the same search behavior, or a database function if query complexity warrants it. |
-| Request/complaint resident names | SQL joins in the models | Supabase foreign-key relationship selects, guarded by RLS on both tables. |
-| Input validation, generated IDs, defaults | Express controller | Database constraints/defaults for invariants; client-side validation for usability. Keep trusted authorization and privileged account creation server-side. |
+1. `supabase/migrations/20261128000100_legacy_schema_baseline.sql` records the existing table structure using `CREATE TABLE/INDEX IF NOT EXISTS`. It adds no sample rows and does not overwrite existing table data.
+2. `supabase/migrations/20261128000200_auth_roles_and_rls.sql` adds the protected `app_user_profiles` role links, admin checks, row policies, the admin dashboard RPC, and limited table grants.
 
-## Hosted schema inspection and migrations
+The policies allow public reads of announcements dated today or earlier; admins can manage the console records; a signed-in resident or official can read only records linked to their profile. The old `users` password table and legacy migration table remain inaccessible through the Supabase Data API.
 
-The Docker-free read-only inspection found seven public tables: `residents`, `document_requests`, `officials`, `announcements`, `complaints`, `users`, and the legacy Express `schema_migrations` table. All seven have RLS enabled, but there were no policies. Browser access is therefore denied by default. The legacy Express app can continue using its direct database connection.
+The dry-run listed both migrations as pending. It did not execute or validate the SQL. No hosted migration or Auth setting has been changed. Do not run a real `db push` until you choose to apply the reviewed migrations.
 
-The Supabase CLI migration history is empty even though the database contains these tables. Two migrations now record a baseline using `CREATE TABLE/INDEX IF NOT EXISTS` and add a protected Auth role table plus RLS policies. The baseline does not seed rows or alter existing data. It follows the inspected hosted `ON DELETE SET NULL` behavior for legacy user profile links, which differs from `backend/migrations/004_add_user_profile_links.sql`.
+## Sign-in and account setup
 
-The new policies let the public read announcements dated today or earlier, signed-in residents and officials read only their linked rows, and admins manage the existing console resources. The database dashboard RPC preserves the existing summary counts. Legacy `users` and `schema_migrations` stay inaccessible through the Supabase Data API. New profile-role rows cannot be written by ordinary clients.
+Both apps use email and password. Public self-registration is not part of this flow: a trusted admin creates resident/official invitations through `create-profile-account`, and the invited person chooses a password from the email link. The first admin must be created separately in Supabase Auth, then given an `admin` row in `app_user_profiles` by a trusted setup step.
 
-Files added:
+Legacy accounts use custom scrypt password hashes. Those hashes cannot be copied into Supabase Auth. Invite existing users or have them reset their passwords as accounts are moved. The old Express login can remain temporarily for users who have not moved.
 
-- `supabase/migrations/20261128000100_legacy_schema_baseline.sql`
-- `supabase/migrations/20261128000200_auth_roles_and_rls.sql`
-- `supabase/inspect_remote_schema.sql` for repeatable read-only inspection
+## Prepare local environment files
 
-The old `users` table stores password hashes and is not a replacement for Supabase Auth. Keep the old backend and data intact until each existing account and route has an agreed migration path. Review the SQL and hosted dry-run before applying anything.
+Copy the examples, then edit each local file. Use the Supabase project URL and **publishable** key from Project Settings → API. The publishable key is okay in browser apps. Never use a secret/service-role key or database password in either file or any `VITE_` variable.
 
-## Inspecting the hosted schema without Docker
+`client/.env.local`:
 
-`supabase db pull --remote` needs Docker because it starts a temporary Postgres shadow database (and may use a dump container). The failed attempt stopped at that local Docker step, before it wrote a schema file or asked to update remote migration history. Do not retry it unless Docker is available.
-
-For read-only inspection, the CLI's `db query --remote --read-only` uses the hosted project's read-only query path and does not start the local stack. The query is saved in `supabase/inspect_remote_schema.sql`. From the project root, run:
-
-```powershell
-npx supabase db query --remote --read-only --file supabase/inspect_remote_schema.sql
-npx supabase migration list --remote
+```text
+VITE_SUPABASE_URL=<project URL>
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key>
+VITE_ADMIN_APP_URL=http://localhost:5174
 ```
 
-Share the output, or save it for your project notes. This inspects public table shapes, constraints, RLS flags, policies, and remote migration history without returning table data. It does not make a local migration file.
+`admin/.env.local`:
 
-## Local environment
+```text
+VITE_SUPABASE_URL=<same project URL>
+VITE_SUPABASE_PUBLISHABLE_KEY=<same publishable key>
+VITE_CLIENT_APP_URL=http://localhost:5173
+```
 
-Copy `client/.env.example` to `client/.env.local`, then fill in the project URL and publishable key from the Supabase Dashboard. These are the only Supabase values intended for browser code. Never put a secret/service-role key or database password in a `VITE_` variable. Keep backend-only secrets in a server environment and out of source control.
+These local files are ignored by Git. Do not paste their values into chat.
 
-The existing client Supabase file already uses the requested variable names; it does not need to be recreated.
+## Run the apps locally
 
-## Commands to run from PowerShell
+Run commands yourself from PowerShell. The React client uses the dependencies already listed in its package file; the admin app has its own package file and needs its first install.
 
-Run these yourself; no Docker-based local database is needed for this hosted workflow.
+In one PowerShell window:
 
 ```powershell
-# Install the repository's backend and Supabase CLI dependencies
-Set-Location "F:\VScode\Web Development\Tutorial"
-npm ci
-
-# Inspect the hosted database (Docker-free; read-only)
-npx supabase db query --remote --read-only --file supabase/inspect_remote_schema.sql
-npx supabase migration list --remote
-
-# Install and run the React app
 Set-Location "F:\VScode\Web Development\Tutorial\client"
 npm ci
 npm run dev
+```
 
-# Build a Vite deployment preview locally
+In a second PowerShell window:
+
+```powershell
+Set-Location "F:\VScode\Web Development\Tutorial\admin"
+npm install
+npm run dev
+```
+
+The client opens at `http://localhost:5173`; the admin app uses `http://localhost:5174`. The admin data screens and sign-in require the migrations to be applied and an admin Auth user to have its protected role row. Before that setup, connection or permission errors are expected.
+
+To build each app locally after setup:
+
+```powershell
+Set-Location "F:\VScode\Web Development\Tutorial\client"
 npm run build
 npm run preview
 
-# Preview local migrations on the hosted project; this does not apply them
+Set-Location "F:\VScode\Web Development\Tutorial\admin"
+npm run build
+npm run preview
+```
+
+## Hosted setup sequence
+
+1. Review the two migration files locally.
+2. When you explicitly decide to change the hosted database, run `npx supabase db push --remote` yourself from the project root. It will apply the two migrations and record their versions. Do not add `--yes`; read the CLI's target and confirmation prompt before accepting.
+3. In Supabase Authentication, enable Email sign-in. Create the first administrator account through the Dashboard, then add that user to `app_user_profiles` with role `admin` through a trusted SQL Editor action. Never grant the role through user metadata or public signup.
+4. In the Dashboard's Auth URL settings, allow the local URLs above and both production app URLs. Set the production Site URL to the client app. Configure email confirmation/recovery and production SMTP before sending real invitations.
+5. Deploy the trusted invite function only after migrations are applied. It checks the caller's database-backed admin role, invites by email, and links the invitation to a resident or official. It uses the platform's server-side service-role environment; that key is never in frontend code.
+6. In the Supabase Edge Function secrets, set `ADMIN_APP_URL` and `CLIENT_APP_URL` to the exact production origins. These control the invite email destination and the function's CORS allowlist.
+7. Create separate Vercel projects with `client/` and `admin/` as their respective root directories. Add the two Supabase browser variables to both projects. Set `VITE_ADMIN_APP_URL` in the client project and `VITE_CLIENT_APP_URL` in the admin project to their production app URLs.
+
+The legacy Express service still owns its old login routes and startup migration runner. Do not delete or stop its deployment until you have confirmed no remaining users or pages depend on it.
+
+## Docker-free Supabase commands
+
+`db pull` and `db dump` use Docker for the shadow/dump database. The read-only schema query used earlier avoids Docker. To inspect schema and migration history again:
+
+```powershell
 Set-Location "F:\VScode\Web Development\Tutorial"
+npx supabase db query --remote --read-only --file supabase/inspect_remote_schema.sql
+npx supabase migration list --remote
+```
+
+To preview the local migrations without applying them:
+
+```powershell
 npx supabase db push --dry-run --remote
 ```
 
-Do not run `supabase db push --remote` until the preview and migration contents have been reviewed and you explicitly choose to apply them. `supabase db pull` requires Docker; do not use it in this Docker-free workflow.
+The preview lists pending migrations; it does not run their SQL. A real push changes the hosted project and should only happen when you choose to apply it.
 
-## Dashboard and deployment work still needed
+To deploy the invite function without Docker, the CLI supports API bundling:
 
-- Confirm whether residents and officials sign in with email, phone, or another identifier. Supabase Auth uses an email/phone identity; the current backend uses usernames.
-- Decide how existing accounts receive new Auth credentials. The custom scrypt password hashes cannot be imported as Supabase Auth passwords.
-- Create the first administrator through a controlled Dashboard/admin workflow, then add its role using a trusted database operation. Do not allow public self-signup to grant an admin role.
-- Set Auth email verification, password recovery, SMTP, and redirect allowlist after the real local and production domains are known. `supabase/config.jsonc` only describes local CLI Auth settings; it does not update hosted Auth settings.
-- Create separate Vercel projects with `admin/` and `client/` as their root directories if both apps should have their own domains. Set the client's two public Supabase environment variables in Vercel. The admin app still uses same-origin Express routes, so it cannot be deployed as a standalone static site until its backend/API calls are migrated or a backend deployment URL is designed.
-- Keep the legacy Express deployment available until the admin UI has been switched over and its behavior verified.
+```powershell
+npx supabase functions deploy create-profile-account --remote --use-api
+```
+
+This deploys server-side code to the linked hosted project. Run it only after its required migrations and Dashboard settings are in place.

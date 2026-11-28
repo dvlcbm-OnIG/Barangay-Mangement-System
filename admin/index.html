@@ -113,6 +113,7 @@
           <a href="/complaints.html">Complaints</a>
           <a href="/officials.html">Officials</a>
           <a href="/announcements.html">Announcements</a>
+          <a href="/accounts.html">Accounts</a>
         </div>
         <button class="auth-button" id="logout-button" type="button">Log out</button>
       </nav>
@@ -152,28 +153,7 @@
       </div>
     </div>
 
-    <script src="/auth.js" defer></script>
-    <script>
-      async function loadDashboard() {
-        try {
-          const response = await fetch('/dashboard');
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.message || 'Unable to load dashboard.');
-
-          document.getElementById('totalResidents').textContent = data.total_residents ?? 0;
-          document.getElementById('pendingRequests').textContent = data.pending_requests ?? 0;
-          document.getElementById('totalOfficials').textContent = data.total_officials ?? 0;
-          document.getElementById('totalAnnouncements').textContent = data.total_announcements ?? 0;
-        } catch (error) {
-          document.getElementById('totalResidents').textContent = '--';
-          document.getElementById('pendingRequests').textContent = '--';
-          document.getElementById('totalOfficials').textContent = '--';
-          document.getElementById('totalAnnouncements').textContent = '--';
-          console.error(error);
-        }
-      }
-
-      loadDashboard();
-    </script>
+    <script type="module" src="/auth.js"></script>
+    <script type="module" src="/dashboard.js"></script>
   </body>
 </html>

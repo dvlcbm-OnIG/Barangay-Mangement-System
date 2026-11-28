@@ -107,59 +107,24 @@
   </head>
   <body class="login-page">
     <div class="card">
-      <h1>Barangay Staff Login</h1>
+      <h1>Barangay Admin Login</h1>
       <p>Access the barangay management system</p>
       <form id="login-form">
         <label>
-          Username
-          <input type="text" id="username" name="username" autocomplete="username" required />
+          Email
+          <input type="email" id="email" name="email" autocomplete="email" required />
         </label>
         <label>
           Password
           <input type="password" id="password" name="password" autocomplete="current-password" required />
         </label>
         <button type="submit">Login</button>
-        <aside class="demo-credentials" aria-label="Demo login credentials">
-          <h2>Demo credentials</h2>
-          <p><strong>Username:</strong> admin1</p>
-          <p><strong>Password:</strong> admin123</p>
-        </aside>
+        <button type="button" class="secondary" id="reset-password-button">Forgot password?</button>
       </form>
+      <p>Administrator accounts are created through a trusted setup process.</p>
       <div id="message" aria-live="polite"></div>
     </div>
 
-    <script>
-      const form = document.getElementById('login-form');
-      const message = document.getElementById('message');
-
-      function setMessage(text, type = 'success') {
-        message.textContent = text;
-        message.className = type;
-      }
-
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const submitButton = form.querySelector('button[type="submit"]');
-        submitButton.disabled = true;
-        const payload = Object.fromEntries(new FormData(form).entries());
-
-        try {
-          const response = await fetch('/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.message || 'Login failed.');
-
-          setMessage('Login successful! Redirecting...', 'success');
-          window.location.href = '/';
-        } catch (error) {
-          setMessage(error.message, 'error');
-        } finally {
-          submitButton.disabled = false;
-        }
-      });
-    </script>
+    <script type="module" src="/login.js"></script>
   </body>
 </html>

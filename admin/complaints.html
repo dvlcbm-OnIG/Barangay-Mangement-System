@@ -156,6 +156,7 @@
         <a href="/complaints.html" aria-current="page">Complaints</a>
         <a href="/officials.html">Officials</a>
         <a href="/announcements.html">Announcements</a>
+        <a href="/accounts.html">Accounts</a>
         <button type="button" id="logout-button">Log out</button>
       </nav>
 
@@ -242,13 +243,15 @@
       </div>
     </div>
 
-    <script src="/auth.js" defer></script>
-    <script src="/management.js" defer></script>
-    <script>
+    <script type="module" src="/auth.js"></script>
+    <script type="module" src="/management.js"></script>
+    <script type="module">
+      import { supabaseFetch } from '/data.js';
+
       const residentSelect = document.querySelector('select[name="resident_id"]');
       async function loadComplaintResidents() {
         try {
-          const response = await fetch('/resident?page=1&limit=100');
+          const response = await supabaseFetch('/resident?page=1&limit=100');
           const result = await response.json();
           if (!response.ok) throw new Error(result.message || 'Unable to load residents');
           const residents = result.data || [];
@@ -269,7 +272,7 @@
         const form = event.currentTarget;
         const payload = Object.fromEntries(new FormData(form).entries());
         const submitButton = form.querySelector('button[type="submit"]');
-        const response = await fetch('/complaint', {
+        const response = await supabaseFetch('/complaint', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -288,17 +291,34 @@
         const receipt = document.getElementById('complaint-receipt');
         receipt.classList.add('printable');
         const content = document.getElementById('receipt-content');
-        content.innerHTML = `
-          <p><strong>Complaint ID:</strong> ${result.complaint_id || result.id}</p>
-          <p><strong>Complainant:</strong> ${result.complainant_name}</p>
-          <p><strong>Contact:</strong> ${result.complainant_contact || 'Not provided'}</p>
-          <p><strong>Type:</strong> ${result.complaint_type}</p>
-          <p><strong>Subject:</strong> ${result.subject}</p>
-          <p><strong>Status:</strong> <span class="status-pill ${String(result.status).toLowerCase().replace(/\s+/g, '-')}">${result.status}</span></p>
-          <p><strong>Priority:</strong> ${result.priority}</p>
-          <p><strong>Submitted:</strong> ${new Date(result.created_at).toLocaleString()}</p>
-          <div><strong>Details:</strong><br>${(result.description || '').replace(/\n/g, '<br>')}</div>
-        `;
+        content.replaceChildren();
+        const addLine = (label, value) => {
+          const line = document.createElement('p');
+          const strong = document.createElement('strong');
+          strong.textContent = `${label}: `;
+          line.append(strong, document.createTextNode(value || 'Not provided'));
+          content.appendChild(line);
+        };
+        addLine('Complaint ID', result.complaint_id || String(result.id));
+        addLine('Complainant', result.complainant_name);
+        addLine('Contact', result.complainant_contact);
+        addLine('Type', result.complaint_type);
+        addLine('Subject', result.subject);
+        addLine('Status', result.status);
+        addLine('Priority', result.priority);
+        addLine('Submitted', new Date(result.created_at).toLocaleString());
+        const details = document.createElement('div');
+        const detailsLabel = document.createElement('strong');
+        detailsLabel.textContent = 'Details:';
+        details.append(detailsLabel, document.createElement('br'));
+        String(result.description || '').split('\n').forEach((line, index) => {
+          if (index) details.appendChild(document.createElement('br'));
+          details.appendChild(document.createTextNode(line));
+        });
+        content.appendChild(details);
+        window.dispatchEvent(new CustomEvent('admin:record-created', {
+          detail: { resource: 'complaints', record: result },
+        }));
         submitButton.disabled = false;
         if (window.managementRecords) window.managementRecords = null;
         loadComplaintResidents();

@@ -172,3 +172,5 @@ GRANT USAGE, SELECT ON SEQUENCE
 -- Keep legacy password hashes and Express-only migration records off the API.
 REVOKE ALL PRIVILEGES ON TABLE public.users, public.schema_migrations
   FROM PUBLIC, anon, authenticated;
+REVOKE ALL PRIVILEGES ON SEQUENCE public.users_id_seq
+  FROM PUBLIC, anon, authenticated;
