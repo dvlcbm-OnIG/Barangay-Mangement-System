@@ -1,0 +1,90 @@
+/* Dashboard specific tokens and layout refinements. */
+#home .resident-content{ max-width: 1320px; padding: 32px clamp(22px, 4vw, 56px) 36px; }
+#home .dashboard-intro{ margin: 0 0 22px; }
+#home .dashboard-intro .eyebrow{ margin-bottom: 6px; color: #566c61; font-size: 12px; letter-spacing: .08em; }
+#home .dashboard-intro h1{ margin: 0 0 7px; font-size: clamp(28px, 3vw, 32px); letter-spacing: -.035em; }
+#home .dashboard-intro > p:last-child{ margin: 0; color: #526258; font-size: 16px; line-height: 1.55; }
+#home .resident-welcome{ min-height: 190px; padding: 28px 32px; border-color: #dce4df; border-radius: 12px; background: #edf3ef; }
+#home .welcome-copy{ max-width: 650px; }
+#home .welcome-copy .eyebrow{ margin-bottom: 9px; color: #426253; font-size: 12px; letter-spacing: .07em; }
+#home .resident-welcome h2{ margin: 0 0 8px; color: #1e3529; font-size: clamp(25px, 3vw, 32px); letter-spacing: -.035em; }
+#home .resident-welcome p:not(.eyebrow){ max-width: 520px; margin-bottom: 15px; color: #455b4e; font-size: 16px; line-height: 1.55; }
+#home .welcome-cta{ min-height: 46px; padding: 0 16px; border-radius: 7px; background: #24533c; color: #fff; font-size: 15px; }
+#home .welcome-cta:hover{ background: #193e2c; color: #fff; }
+#home .account-pill{ margin: 0 0 13px; padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+#home .dashboard-section{ margin-top: 34px; }
+#home .section-heading{ margin-bottom: 16px; }
+#home .section-heading .eyebrow{ margin-bottom: 5px; color: #65756c; font-size: 11px; }
+#home .section-heading h2{ font-size: 22px; letter-spacing: -.025em; }
+#home .section-link{ min-height: 40px; font-size: 14px; }
+#home .quick-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#home .quick-card{ min-height: 176px; padding: 18px; border-color: #dfe6e1; border-radius: 10px; }
+#home .quick-card:hover{ transform: translateY(-2px); border-color: #8da99a; box-shadow: 0 5px 15px rgba(31, 61, 45, .08); }
+#home .quick-icon{ width: 36px; height: 36px; margin-bottom: 12px; border-radius: 8px; background: #edf3ef; color: #28573f; }
+#home .quick-title{ color: #24362b; font-size: 17px; }
+#home .quick-description{ max-width: 300px; margin-top: 6px; color: #53645a; font-size: 14px; line-height: 1.5; }
+#home .quick-cta{ padding-top: 12px; color: #24533c; font-size: 14px; }
+#home .status-grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+#home .status-card{ min-height: 104px; padding: 16px; border-color: #dfe6e1; border-radius: 9px; }
+#home .status-label{ color: #394d40; font-size: 14px; }
+#home .status-card strong{ color: #203629; font-size: 27px; }
+#home .status-card small{ color: #5b6b61; font-size: 12px; }
+#home .request-table-wrap, #home .announcement-list{ border-color: #dfe6e1; border-radius: 10px; }
+#home .request-table th{ padding: 14px; color: #46574c; font-size: 13px; }
+#home .request-table td{ padding: 14px; color: #435248; font-size: 14px; white-space: normal; }
+#home .request-table td strong{ font-size: 15px; }
+#home .activity-status{ padding: 6px 9px; font-size: 13px; }
+#home .reference-cell{ font-size: 13px !important; font-variant-numeric: tabular-nums; }
+#home .table-empty, #home .dashboard-empty{ padding: 22px; color: #435248; font-size: 15px; }
+#home .dashboard-empty strong{ display: block; color: #263b2e; font-size: 16px; }
+#home .dashboard-empty p{ margin: 6px 0 12px; line-height: 1.5; }
+#home .request-view-button{ border: 0; padding: 8px 10px; border-radius: 6px; background: #edf3ef; color: #24533c; font-size: 13px; font-weight: 700; cursor: pointer; }
+#home .request-view-button:hover{ background: #dce9e0; }
+#home .dashboard-columns{ grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 26px; }
+#home .dashboard-columns .dashboard-section{ margin-top: 34px; }
+#home .announcement-card{ padding: 18px; }
+#home .announcement-meta time{ color: #596a60; font-size: 13px; }
+#home .announcement-card h3{ font-size: 17px; line-height: 1.4; }
+#home .announcement-card p{ color: #4b5c51; font-size: 14px; line-height: 1.55; }
+#home .announcement-read{ min-height: 38px; margin-top: 10px; font-size: 14px; }
+#home .event-list{ display: none; }
+#home .notification-empty{ margin: 14px 2px 8px; color: #526258; font-size: 14px; line-height: 1.5; }
+#home .resident-footer{ color: #526258; font-size: 13px; }
+#home .quick-card:focus-visible, #home .request-view-button:focus-visible, #home .section-link:focus-visible{ outline: 3px solid #538365; outline-offset: 3px; }
+@media (max-width: 900px) {
+  #home .quick-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #home .request-table th:last-child, #home .request-table td:last-child{ display: table-cell; }
+}
+@media (max-width: 680px) {
+  #home .resident-content{ padding: 22px 16px 28px; }
+  #home .dashboard-intro{ margin-bottom: 18px; }
+  #home .dashboard-intro > p:last-child{ font-size: 15px; }
+  #home .resident-welcome{ min-height: 0; padding: 23px 20px; }
+  #home .welcome-copy{ max-width: 100%; }
+  #home .resident-welcome h2{ font-size: 27px; }
+  #home .resident-welcome p:not(.eyebrow){ font-size: 15px; }
+  #home .welcome-art{ display: none; }
+  #home .quick-grid{ grid-template-columns: 1fr; gap: 10px; }
+  #home .quick-card{ min-height: 150px; padding: 16px; }
+  #home .quick-title{ font-size: 17px; }
+  #home .quick-description, #home .quick-cta{ font-size: 14px; }
+  #home .status-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  #home .status-card{ grid-template-columns: minmax(0, 1fr) auto; min-height: 88px; gap: 7px; padding: 12px; }
+  #home .status-icon-wrap{ display: none; }
+  #home .status-label{ font-size: 13px; }
+  #home .status-card strong{ font-size: 24px; }
+  #home .status-card small{ grid-column: 1 / -1; font-size: 12px; }
+  #home .request-table{ display: none; }
+  #home .mobile-request-list{ display: grid; }
+  #home .mobile-request-card{ grid-template-columns: 1fr; gap: 7px; padding: 15px; }
+  #home .mobile-request-card > div{ display: contents; }
+  #home .mobile-request-card > div .table-request-icon{ display: none; }
+  #home .mobile-request-card > div strong, #home .mobile-request-card > strong{ color: #263b2e; font-size: 16px; white-space: normal; }
+  #home .mobile-request-card > small{ font-size: 13px; }
+  #home .mobile-request-card .activity-status{ justify-self: start; }
+  #home .dashboard-columns{ grid-template-columns: 1fr; gap: 0; }
+  #home .dashboard-columns .dashboard-section{ margin-top: 28px; }
+  #home .section-heading{ align-items: flex-start; }
+  #home .section-heading h2{ font-size: 21px; }
+}
+

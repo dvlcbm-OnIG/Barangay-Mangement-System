@@ -15,7 +15,7 @@ const localDateTimeNow = () => {
   return now.toISOString().slice(0, 16)
 }
 
-export default function ComplaintReports({ session, onSignOut, onBack, onDocuments, onNotifications, onAssistance, onTransactions, onAppointments, onProfile, onResidentReview, onNavigate }) {
+export default function ComplaintReports({ session, onSignOut, onBack, onResidentReview, onNavigate }) {
   const [profile, setProfile] = useState(null)
   const [reports, setReports] = useState([])
   const [selected, setSelected] = useState(null)

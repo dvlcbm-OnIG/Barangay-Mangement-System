@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase.js'
 import ResidentSidebar from './ResidentSidebar.jsx'
+import './ResidentDashboard.css'
 
 const paths = {
   home: <><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></>, file: <><path d="M7 3h8l5 5v13H7z"/><path d="M15 3v6h5M10 14h7M10 18h5"/></>,
@@ -17,19 +18,18 @@ function Icon({ name, size = 20 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
 
-export default function ResidentDashboard({ session, onSignOut, onReports, onTransactions, onDocuments, onNotifications, onAssistance, onProfile, onAppointments, onFeedback, onAnnouncements }) {
+export default function ResidentDashboard({ session, onSignOut, onReports, onTransactions, onDocuments, onNotifications, onProfile }) {
   const [resident, setResident] = useState(null)
   const [requests, setRequests] = useState([])
   const [complaints, setComplaints] = useState([])
   const [announcements, setAnnouncements] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [unreadNotifications, setUnreadNotifications] = useState(() => {
-    try { const saved = JSON.parse(localStorage.getItem('resident-notifications-v1')); return saved ? saved.filter((item) => !item.read).length : 4 } catch { return 4 }
+    try { const saved = JSON.parse(localStorage.getItem('resident-notifications-v1')); return saved ? saved.filter((item) => !item.read).length : 0 } catch { return 0 }
   })
 
   useEffect(() => {
@@ -58,7 +58,14 @@ export default function ResidentDashboard({ session, onSignOut, onReports, onTra
         ])
         const failed = results.find((result) => result.error)
         if (failed) throw failed.error
-        if (active) { setResident(results[0].data); setRequests(results[1].data || []); setComplaints(results[2].data || []); setAnnouncements(results[3].data || []) }
+        if (active) {
+          let localRequests = []
+          try { localRequests = JSON.parse(localStorage.getItem(`resident-document-requests-${session.user.id}`) || '[]') || [] } catch { localRequests = [] }
+          setResident(results[0].data)
+          setRequests([...(results[1].data || []), ...localRequests.map((item) => ({ id: item.id, document_type: item.document, created_at: item.submittedAt, status: item.status }))])
+          setComplaints(results[2].data || [])
+          setAnnouncements(results[3].data || [])
+        }
       } catch (loadError) { if (active) setError(loadError.message || 'Dashboard information could not be loaded.') }
       finally { if (active) setLoading(false) }
     }
@@ -66,63 +73,55 @@ export default function ResidentDashboard({ session, onSignOut, onReports, onTra
     return () => { active = false }
   }, [session.user.id])
 
-  const unavailable = (label) => setNotice(`${label} will be available here soon. Please check back later.`)
   const name = resident?.full_name || resident?.first_name || 'Resident'
   const initials = name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening'
   const formatDate = (value) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—'
   const statusOf = (value) => {
     const status = (value || '').toLowerCase()
+    if (/action required|required|additional information/.test(status)) return 'Requirements needed'
     if (['under review', 'validated', 'in progress', 'processing'].includes(status)) return 'In progress'
     if (['resolved', 'completed'].includes(status)) return 'Completed'
     if (['approved', 'ready for pickup', 'awaiting pickup'].includes(status)) return 'Ready for pickup'
-    return 'Pending'
+    return 'Pending review'
   }
-  const activity = [...requests.map((item) => ({ title: item.document_type || 'Document request', reference: `BR-${String(item.id).slice(0, 8)}`, date: item.created_at || item.date_requested, status: item.status })), ...complaints.map((item) => ({ title: item.subject || 'Complaint', reference: item.complaint_id || `BR-${String(item.id).slice(0, 8)}`, date: item.created_at, status: item.status }))].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
-  const displayActivity = activity.length ? activity : [
-    { title: 'Barangay Clearance', reference: 'BR-2026-00124', date: '2026-11-27', status: 'Pending' },
-    { title: 'Certificate of Residency', reference: 'BR-2026-00118', date: '2026-11-25', status: 'In progress' },
-    { title: 'Complaint: Noise Disturbance', reference: 'BR-2026-00109', date: '2026-11-22', status: 'Under review' },
-  ]
-  const statuses = ['Pending', 'In progress', 'Ready for pickup', 'Completed']
-  const counts = Object.fromEntries(statuses.map((status) => [status, requests.filter((item) => statusOf(item.status) === status).length]))
-  const eventData = [
-    { day: '30', month: 'NOV', title: 'Community Clean-Up Drive', time: 'Saturday · 7:00 AM', location: 'Barangay Hall grounds', kind: 'Community' },
-    { day: '04', month: 'DEC', title: 'Barangay Assembly', time: 'Thursday · 3:00 PM', location: 'Covered Court', kind: 'Meeting' },
-    { day: '08', month: 'DEC', title: 'Health Awareness Program', time: 'Monday · 9:00 AM', location: 'Health Center', kind: 'Health' },
-  ]
-  const announcementsPreview = announcements.length ? announcements.map((item, index) => ({ ...item, category: ['Community', 'Public advisory', 'Official notice'][index % 3] })) : [
-    { id: 'clean-up', title: 'Community Clean-Up Drive this Saturday', content: 'Join your neighbors as we work together to keep our streets and shared spaces clean.', date_published: '2026-11-27', category: 'Community' },
-    { id: 'schedule', title: 'Updated schedule for document processing', content: 'Please take note of the updated service hours at the barangay office this week.', date_published: '2026-11-25', category: 'Official notice' },
-    { id: 'water', title: 'Public advisory: water interruption', content: 'Water service interruption is expected in selected areas on Sunday morning.', date_published: '2026-11-23', category: 'Public advisory' },
-  ]
+  const activity = [...requests.map((item) => ({ title: item.document_type || 'Document request', reference: item.reference_number || (typeof item.id === 'string' ? item.id : `REQ-${String(item.id).slice(0, 8)}`), date: item.created_at || item.date_requested, status: item.status })), ...complaints.map((item) => ({ title: item.subject || 'Complaint', reference: item.complaint_id || `CMP-${String(item.id).slice(0, 8)}`, date: item.created_at, status: item.status }))].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
+  const displayActivity = activity
+  const statuses = ['Pending review', 'Processing', 'Requirements needed', 'Ready for release', 'Completed']
+  const counts = Object.fromEntries(statuses.map((status) => [status, requests.filter((item) => {
+    const current = statusOf(item.status)
+    if (status === 'Processing') return current === 'In progress'
+    if (status === 'Ready for release') return current === 'Ready for pickup'
+    return current === status
+  }).length]))
+  const announcementsPreview = announcements
 
   const navigate = (route) => {
-    const actions = { home: () => {}, transactions: onTransactions, documents: onDocuments, notifications: onNotifications, complaints: onReports, appointments: onAppointments, profile: onProfile, feedback: onFeedback, announcements: onAnnouncements, events: onAnnouncements }
+    const actions = { home: () => {}, transactions: onTransactions, documents: onDocuments, notifications: onNotifications, complaints: onReports, profile: onProfile }
     if (actions[route]) actions[route]()
-    else if (['announcements', 'events'].includes(route)) document.getElementById(route)?.scrollIntoView({ behavior: 'smooth' })
-    else unavailable(route === 'support' ? 'Barangay support' : route)
   }
 
   return <div className="resident-shell" id="home">
     <ResidentSidebar activePage="home" mobileNavOpen={mobileNavOpen} setMobileNavOpen={setMobileNavOpen} onNavigate={navigate} onSignOut={onSignOut} unreadCount={unreadNotifications}/>
     <main className="resident-main">
       <header className="resident-topbar"><button className="mobile-menu-button" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation"><Icon name="menu"/></button><div className="topbar-heading"><span className="crumb">Resident Portal</span><span className="crumb-slash">/</span><strong>Dashboard</strong></div>
-        <div className="topbar-actions"><div className="topbar-popover-wrap"><button className="notification-trigger" onClick={() => { setNotificationsOpen(!notificationsOpen); setProfileOpen(false) }} aria-label={`Notifications, ${unreadNotifications} unread`}><Icon name="bell" size={19}/>{unreadNotifications > 0 && <i/>}</button>{notificationsOpen && <div className="topbar-popover notifications-popover"><div className="popover-heading"><strong>Notifications</strong><span>{unreadNotifications} unread</span></div><div className="popover-item"><i/><span><strong>Your clearance is under review</strong><small>Today · 10:42 AM</small></span></div><div className="popover-item"><i/><span><strong>New community announcement</strong><small>Yesterday · 8:15 AM</small></span></div><button className="popover-link" onClick={() => { setNotificationsOpen(false); onNotifications?.() }}>See all updates</button></div>}</div>
+        <div className="topbar-actions"><div className="topbar-popover-wrap"><button className="notification-trigger" onClick={() => { setNotificationsOpen(!notificationsOpen); setProfileOpen(false) }} aria-label={`Notifications, ${unreadNotifications} unread`}><Icon name="bell" size={19}/>{unreadNotifications > 0 && <i/>}</button>{notificationsOpen && <div className="topbar-popover notifications-popover"><div className="popover-heading"><strong>Notifications</strong><span>{unreadNotifications} unread</span></div><p className="notification-empty">Open Notifications to see updates for your account.</p><button className="popover-link" onClick={() => { setNotificationsOpen(false); onNotifications?.() }}>See all notifications</button></div>}</div>
           <div className="topbar-popover-wrap"><button className="user-chip" onClick={() => { setProfileOpen(!profileOpen); setNotificationsOpen(false) }}><span className="avatar small-avatar">{initials}</span><span className="user-chip-name">{name}</span><Icon name="chevron" size={15}/></button>{profileOpen && <div className="topbar-popover profile-popover"><div className="profile-popover-person"><span className="avatar">{initials}</span><span><strong>{name}</strong><small>Resident account</small></span></div><button onClick={() => { setProfileOpen(false); onProfile?.() }}><Icon name="user" size={16}/> My account</button><button onClick={onSignOut}><Icon name="logout" size={16}/> Sign out</button></div>}</div>
         </div>
       </header>
       <div className="resident-content">
-        {notice && <div className="dashboard-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div>}{error && <div className="dashboard-error" role="alert">{error}</div>}
-        <section className="resident-welcome"><div className="welcome-copy"><p className="eyebrow"><span className="welcome-live-dot"/>YOUR BARANGAY, WITH YOU</p><h1>{greeting}, {name.split(' ')[0]}.</h1><p>Your barangay services, requests, and community updates — all in one place.</p>{resident?.account_status && <span className="account-pill"><i/>{resident.account_status}</span>}<a className="welcome-cta" href="#services">Explore services <Icon name="arrow" size={16}/></a></div>
-          <div className="welcome-art" aria-hidden="true"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-sun"/><div className="art-building"><div className="building-roof"/><div className="building-body"><span/><span/><span/><span/><b/></div></div><div className="art-leaf leaf-one"/><div className="art-leaf leaf-two"/><div className="art-ground"/><span className="art-sparkle"><Icon name="sparkle" size={18}/></span></div></section>
-        <section className="dashboard-section" id="services"><div className="section-heading"><div><p className="eyebrow">HERE WHEN YOU NEED US</p><h2>How can we help you today?</h2></div></div><div className="quick-grid">{[
-          ['file', 'Request a Document', 'Request barangay certificates and other official documents.', 'Request now'], ['calendar', 'Book an Appointment', 'Choose a time for an in-person barangay transaction.', 'Choose a time'], ['shield', 'File a Complaint', 'Submit a complaint and follow its progress.', 'File complaint'], ['siren', 'Report an Incident', 'Report situations that need barangay attention.', 'Report incident'], ['message', 'Submit a Concern', 'Share suggestions, feedback, or community concerns.', 'Submit concern'],
-        ].map(([icon, title, description, cta]) => <button key={title} className="quick-card" onClick={() => title === 'Request a Document' ? onDocuments?.() : title === 'Book an Appointment' ? onAppointments?.() : ['File a Complaint', 'Report an Incident'].includes(title) ? onReports?.() : onAssistance?.()}><span className={`quick-icon icon-${icon}`}><Icon name={icon} size={21}/></span><span className="quick-title">{title}</span><span className="quick-description">{description}</span><span className="quick-cta">{cta}<Icon name="arrow" size={15}/></span></button>)}</div></section>
-        <section className="dashboard-section" id="transactions"><div className="section-heading"><div><p className="eyebrow">AT A GLANCE</p><h2>Your activity</h2></div><a className="section-link" href="#recent-requests">View all requests <Icon name="arrow" size={14}/></a></div><div className="status-grid">{statuses.map((status, index) => <div key={status} className={`status-card status-card-${index}`}><span className="status-icon-wrap"><Icon name={['clock', 'file', 'file', 'shield'][index]} size={17}/></span><span className="status-label">{status}</span><strong>{loading ? '—' : counts[status]}</strong><small>Your submitted transactions</small></div>)}</div></section>
-        <section className="dashboard-section recent-section" id="recent-requests"><div className="section-heading"><div><p className="eyebrow">LATEST UPDATES ON YOUR REQUESTS</p><h2>Recent requests</h2></div><a className="section-link" href="#transactions">View all requests <Icon name="arrow" size={14}/></a></div><div className="request-table-wrap"><table className="request-table"><thead><tr><th>Request / transaction</th><th>Reference number</th><th>Date submitted</th><th>Current status</th><th>Last updated</th></tr></thead><tbody>{!loading && displayActivity.map((item) => <tr key={item.reference}><td><span className="table-request-icon"><Icon name={item.title.toLowerCase().includes('complaint') ? 'message' : 'file'} size={16}/></span><strong>{item.title}</strong></td><td className="reference-cell">{item.reference}</td><td>{formatDate(item.date)}</td><td><span className={`activity-status status-${statusOf(item.status).toLowerCase().replaceAll(' ', '-')}`}>{item.status || 'Pending'}</span></td><td>{formatDate(item.date)}</td></tr>)}</tbody></table>{loading && <p className="table-empty">Loading your latest requests…</p>}{!loading && <div className="mobile-request-list">{displayActivity.map((item) => <article className="mobile-request-card" key={`mobile-${item.reference}`}><div><span className="table-request-icon"><Icon name={item.title.toLowerCase().includes('complaint') ? 'message' : 'file'} size={16}/></span><strong>{item.title}</strong></div><small>{item.reference} · {formatDate(item.date)}</small><span className={`activity-status status-${statusOf(item.status).toLowerCase().replaceAll(' ', '-')}`}>{item.status || 'Pending'}</span></article>)}</div>}</div></section>
-        <div className="dashboard-columns community-columns"><section className="dashboard-section" id="announcements"><div className="section-heading"><div><p className="eyebrow">FROM YOUR BARANGAY</p><h2>Barangay announcements</h2></div><button className="section-link" onClick={onAnnouncements}>View all <Icon name="arrow" size={14}/></button></div><div className="announcement-list">{announcementsPreview.map((item, index) => <article className="announcement-card" key={item.id}><div className="announcement-meta"><span className={`announcement-category category-${index % 3}`}>{item.category}</span><time>{formatDate(item.date_published)}</time></div><h3>{item.title}</h3><p>{item.content}</p><button className="announcement-read" onClick={onAnnouncements}>Read more <Icon name="arrow" size={14}/></button></article>)}</div></section>
-          <section className="dashboard-section" id="events"><div className="section-heading"><div><p className="eyebrow">BE PART OF IT</p><h2>Upcoming community events</h2></div><a className="section-link" href="#events" onClick={(event) => { event.preventDefault(); unavailable('All events') }}>All events <Icon name="arrow" size={14}/></a></div><div className="event-list">{eventData.map((event) => <article className="event-row" key={event.title}><div className="event-date"><strong>{event.day}</strong><span>{event.month}</span></div><div className="event-info"><div className="event-title-line"><h3>{event.title}</h3><span>{event.kind}</span></div><p><Icon name="clock" size={13}/>{event.time}</p><p><Icon name="pin" size={13}/>{event.location}</p></div></article>)}</div><div className="notification-summary" id="notifications"><div className="notification-summary-title"><span className="notification-summary-icon"><Icon name="bell" size={16}/></span><strong>Recent updates</strong><span className="unread-count">2 new</span></div><div className="update-row"><i/><span><strong>Your Barangay Clearance request is under review.</strong><small>Today · 10:42 AM</small></span></div><div className="update-row"><i/><span><strong>Your complaint has been received.</strong><small>Yesterday · 2:18 PM</small></span></div></div></section></div>
+        {error && <div className="dashboard-error" role="alert">{error}</div>}
+        <section className="dashboard-intro"><p className="eyebrow">HOME</p><h1>{greeting}, {name.split(' ')[0]}</h1><p>Request barangay documents, track your applications, and contact your barangay online.</p></section>
+        <section className="resident-welcome"><div className="welcome-copy"><p className="eyebrow">YOUR BARANGAY SERVICES</p><h2>What do you need help with?</h2><p>Apply for documents and follow each request from your account.</p>{resident?.account_status && <span className="account-pill"><i/>{resident.account_status}</span>}<button className="welcome-cta" onClick={onDocuments}>Request a document <Icon name="arrow" size={16}/></button></div></section>
+        <section className="dashboard-section" id="services"><div className="section-heading"><div><p className="eyebrow">GETTING STARTED</p><h2>Common tasks</h2></div></div><div className="quick-grid">
+          <button className="quick-card" onClick={onDocuments}><span className="quick-icon"><Icon name="file" size={21}/></span><span className="quick-title">Request a document</span><span className="quick-description">Browse certificates and apply online.</span><span className="quick-cta">Browse documents <Icon name="arrow" size={15}/></span></button>
+          <button className="quick-card" onClick={onTransactions}><span className="quick-icon"><Icon name="file" size={21}/></span><span className="quick-title">View my requests</span><span className="quick-description">Check applications and reports submitted to the barangay.</span><span className="quick-cta">View requests <Icon name="arrow" size={15}/></span></button>
+          {counts['Requirements needed'] > 0 && <button className="quick-card" onClick={onTransactions}><span className="quick-title">Complete a request</span><span className="quick-description">The barangay needs more information or documents for one of your requests.</span><span className="quick-cta">Review requests <Icon name="arrow" size={15}/></span></button>}
+          <button className="quick-card" onClick={onReports}><span className="quick-icon"><Icon name="message" size={21}/></span><span className="quick-title">Report a concern</span><span className="quick-description">Send a complaint or community concern to the barangay.</span><span className="quick-cta">Report a concern <Icon name="arrow" size={15}/></span></button>
+        </div></section>
+        <section className="dashboard-section" id="transactions"><div className="section-heading"><div><p className="eyebrow">REQUEST PROGRESS</p><h2>My document requests</h2></div><button className="section-link" onClick={onTransactions}>View all requests <Icon name="arrow" size={14}/></button></div><div className="status-grid">{statuses.map((status, index) => <div key={status} className={`status-card status-card-${index}`}><span className="status-label">{status}</span><strong>{loading ? '—' : counts[status]}</strong></div>)}</div></section>
+        <section className="dashboard-section recent-section" id="recent-requests"><div className="section-heading"><div><p className="eyebrow">LATEST UPDATES ON YOUR REQUESTS</p><h2>Recent requests</h2></div><button className="section-link" onClick={onTransactions}>View all requests <Icon name="arrow" size={14}/></button></div><div className="request-table-wrap">{loading ? <p className="table-empty">Loading your latest requests…</p> : error ? <p className="table-empty">Your requests could not be loaded. Please try again later.</p> : displayActivity.length ? <><table className="request-table"><thead><tr><th>Request / transaction</th><th>Reference number</th><th>Date submitted</th><th>Current status</th><th>Details</th></tr></thead><tbody>{displayActivity.map((item) => <tr key={item.reference}><td><span className="table-request-icon"><Icon name={item.title.toLowerCase().includes('complaint') ? 'message' : 'file'} size={16}/></span><strong>{item.title}</strong></td><td className="reference-cell">{item.reference}</td><td>{formatDate(item.date)}</td><td><span className={`activity-status status-${statusOf(item.status).toLowerCase().replaceAll(' ', '-')}`}>{statusOf(item.status)}</span></td><td><button className="request-view-button" onClick={onTransactions}>View details</button></td></tr>)}</tbody></table><div className="mobile-request-list">{displayActivity.map((item) => <article className="mobile-request-card" key={`mobile-${item.reference}`}><strong>{item.title}</strong><small>Reference: {item.reference}</small><small>Submitted: {formatDate(item.date)}</small><span className={`activity-status status-${statusOf(item.status).toLowerCase().replaceAll(' ', '-')}`}>{statusOf(item.status)}</span><button className="request-view-button" onClick={onTransactions}>View details</button></article>)}</div></> : <div className="dashboard-empty"><strong>No requests yet</strong><p>Your document requests and reports will appear here after you submit them.</p><a className="welcome-cta" href="#services">Start a request <Icon name="arrow" size={16}/></a></div>}</div></section>
+        <section className="dashboard-section" id="announcements"><div className="section-heading"><div><p className="eyebrow">BARANGAY UPDATES</p><h2>Important announcements</h2></div></div>{loading ? <div className="dashboard-empty">Loading announcements…</div> : error ? <div className="dashboard-empty">Announcements could not be loaded. Please try again later.</div> : announcementsPreview.length ? <div className="announcement-list">{announcementsPreview.map((item) => <article className="announcement-card" key={item.id}><div className="announcement-meta"><time>{formatDate(item.date_published)}</time></div><h3>{item.title}</h3><p>{item.content}</p></article>)}</div> : <div className="dashboard-empty"><strong>No announcements right now</strong><p>Important updates from your barangay will appear here.</p></div>}</section>
         <footer className="resident-footer">For account help, contact your barangay office.</footer>
       </div>
     </main>

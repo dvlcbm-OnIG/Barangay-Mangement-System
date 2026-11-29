@@ -13,7 +13,6 @@ const documents = [
 ]
 const categories = ['All categories', ...new Set(documents.map((item) => item.category))]
 const purposes = ['Employment', 'School requirement', 'Medical assistance', 'Business requirement', 'Personal use', 'Other']
-const statusClass = (value) => (value || 'Submitted').toLowerCase().replaceAll(' ', '-')
 const fmtDate = (value) => new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 function Icon({ name, size = 20 }) {
@@ -41,8 +40,7 @@ function DocumentServices({ session, onSignOut, onBack, onNotifications, onNavig
   const [step, setStep] = useState(0)
   const [form, setForm] = useState({ purpose: '', otherPurpose: '', copies: '1', release: 'Barangay office pickup', fullName: '', birthdate: '', address: '', phone: '', email: '' })
   const [files, setFiles] = useState([])
-  const [requests, setRequests] = useState(() => { try { return JSON.parse(localStorage.getItem('resident-document-requests') || '[]') } catch { return [] } })
-  const [selectedRequest, setSelectedRequest] = useState(null)
+  const requestStorageKey = `resident-document-requests-${session.user.id}`
   const [submittedRequest, setSubmittedRequest] = useState(null)
   const [acknowledged, setAcknowledged] = useState(false)
   const [error, setError] = useState('')
@@ -80,11 +78,12 @@ function DocumentServices({ session, onSignOut, onBack, onNotifications, onNavig
   const submit = () => {
     if (!acknowledged) { setError('Please confirm that the information provided is accurate.'); return }
     const request = { id: `BRG-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`, document: flowDoc.name, docId: flowDoc.id, submittedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), status: 'Submitted', purpose: form.purpose === 'Other' ? form.otherPurpose : form.purpose, copies: form.copies, release: form.release, applicant: { fullName: form.fullName, birthdate: form.birthdate, address: form.address, phone: form.phone, email: form.email }, attachments: files.map(({ file }) => ({ name: file.name, size: file.size, type: file.type })), remarks: '', payment: 'To be confirmed', timeline: ['Application Submitted'] }
-    const updated = [request, ...requests]
-    setRequests(updated); localStorage.setItem('resident-document-requests', JSON.stringify(updated)); setSubmittedRequest(request); setError('')
+    let previous
+    try { previous = JSON.parse(localStorage.getItem(requestStorageKey) || '[]') || [] } catch { previous = [] }
+    localStorage.setItem(requestStorageKey, JSON.stringify([request, ...previous])); setSubmittedRequest(request); setError('')
   }
 
-  const viewRequests = () => { closeFlow(); document.getElementById('my-requests')?.scrollIntoView({ behavior: 'smooth' }) }
+  const viewRequests = () => { closeFlow(); onNavigate?.('transactions') }
   return <div className="resident-shell">
     <ResidentSidebar activePage="documents" mobileNavOpen={mobileNav} setMobileNavOpen={setMobileNav} onNavigate={(route) => {
       setMobileNav(false)
@@ -95,20 +94,15 @@ function DocumentServices({ session, onSignOut, onBack, onNotifications, onNavig
       else if (route === 'transactions') document.getElementById('my-requests')?.scrollIntoView({ behavior: 'smooth' })
     }} onSignOut={onSignOut} />
     <main className="resident-main" id="document-services">
-      <header className="resident-topbar"><button className="mobile-nav-toggle" onClick={() => setMobileNav((v) => !v)} aria-label="Toggle navigation">☰</button><span>Resident Portal <span className="crumb">/ Document Services</span></span><button className="user-chip"><span className="avatar small-avatar">{initials}</span><span>{resident?.full_name || session.user.email || 'Resident'}</span></button></header>
+      <header className="resident-topbar"><button className="mobile-nav-toggle" onClick={() => setMobileNav((v) => !v)} aria-label="Toggle navigation">☰</button><span>Resident Portal <span className="crumb">/ Request Documents</span></span><button className="user-chip"><span className="avatar small-avatar">{initials}</span><span>{resident?.full_name || session.user.email || 'Resident'}</span></button></header>
       <div className="resident-content services-content">
-        <div className="service-breadcrumb">Dashboard <span>/</span> <strong>Document Services</strong></div>
-        <header className="service-page-heading"><div><p className="eyebrow">RESIDENT SERVICES</p><h1>Barangay Document Services</h1><p>Request official barangay documents online without unnecessary trips to the barangay office.</p></div><div className="verification-note"><span>i</span> Some applications may require verification or physical pickup.</div></header>
-        <section className="service-banner"><div><span className="banner-kicker">A simpler way to get started</span><h2>Request your documents online</h2><p>Choose the document you need, review the requirements, and submit your application conveniently through the resident portal.</p><div className="banner-note"><span>i</span> Some documents may require in-person verification or pickup.</div></div><div className="banner-art" aria-hidden="true"><div className="art-sheet"><Icon name="file" size={36}/><i/><i/><i/></div><span className="art-seal"><Icon name="check" size={19}/></span></div></section>
-
+        <div className="service-breadcrumb">Home <span>/</span> <strong>Request Documents</strong></div>
+        <header className="service-page-heading"><div><p className="eyebrow">RESIDENT SERVICES</p><h1>Request Documents</h1><p>Choose a barangay document, check what you need, and submit your application online.</p></div><div className="verification-note"><span>i</span> Some applications may require verification or pickup at the barangay office.</div></header>
         <section className="service-section" aria-labelledby="catalog-title"><div className="section-heading"><div><p className="eyebrow">DOCUMENT CATALOG</p><h2 id="catalog-title">Find a document</h2></div><span className="catalog-count">{filtered.length} {filtered.length === 1 ? 'service' : 'services'}</span></div>
           <div className="service-filters"><label className="search-box"><Icon name="search" size={18}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search documents..." aria-label="Search documents"/>{search && <button type="button" onClick={() => setSearch('')} aria-label="Clear search"><Icon name="close" size={15}/></button>}</label><select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter by category">{categories.map((item) => <option key={item}>{item}</option>)}</select>{(category !== 'All categories' || search) && <button className="clear-filters" onClick={() => { setCategory('All categories'); setSearch('') }}>Clear filters</button>}</div>
           {filtered.length ? <div className="document-grid">{filtered.map((doc) => <article className="document-card" key={doc.id}><div className="document-card-top"><span className="document-icon"><Icon name={doc.icon} size={22}/></span><span className="document-category">{doc.category}</span></div><h3>{doc.name}</h3><p className="document-description">{doc.description}</p><div className="document-meta"><span><b>Typical use</b>{doc.purpose}</span><span><b>Requirements</b>{doc.requirements.length} item{doc.requirements.length === 1 ? '' : 's'} to prepare</span><span><b>Processing &amp; fee</b><small>{doc.time} · {doc.fee}</small></span></div><button className="primary-button document-cta" onClick={() => startRequest(doc)}>Request Document <Icon name="arrow" size={16}/></button></article>)}</div> : <div className="catalog-empty"><span className="empty-icon"><Icon name="search" size={23}/></span><h3>No documents found</h3><p>Try a different search or clear your filters to browse all services.</p><button className="secondary-button" onClick={() => { setCategory('All categories'); setSearch('') }}>Clear filters</button></div>}
         </section>
 
-        <section className="service-section requests-section" id="my-requests"><div className="section-heading"><div><p className="eyebrow">APPLICATION TRACKING</p><h2>My recent requests</h2></div><span className="catalog-count">{requests.length} {requests.length === 1 ? 'application' : 'applications'}</span></div>
-          {requests.length ? <div className="request-list">{requests.map((request) => <article className="request-row" key={request.id}><span className="request-icon"><Icon name="file" size={19}/></span><div className="request-main"><strong>{request.document}</strong><span>{request.id} · Submitted {fmtDate(request.submittedAt)}</span></div><span className={`status-badge status-${statusClass(request.status)}`}>{request.status}</span><span className="request-updated">Updated {fmtDate(request.updatedAt)}</span><button className="text-action" onClick={() => setSelectedRequest(request)}>View details <Icon name="arrow" size={14}/></button></article>)}</div> : <div className="requests-empty"><span className="empty-icon"><Icon name="file" size={23}/></span><div><h3>No recent applications</h3><p>Your submitted document requests and their progress will appear here.</p></div><button className="text-action" onClick={() => document.getElementById('catalog-title')?.scrollIntoView({ behavior: 'smooth' })}>Browse documents <Icon name="arrow" size={14}/></button></div>}
-        </section>
         <footer className="resident-footer">Need help with a document request? Contact your barangay office.</footer>
       </div>
     </main>
@@ -128,7 +122,6 @@ function DocumentServices({ session, onSignOut, onBack, onNotifications, onNavig
       </>}
     </section></div>}
 
-    {selectedRequest && <div className="modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedRequest(null) }}><section className="application-modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title"><div className="modal-header"><div><p className="eyebrow">APPLICATION DETAILS</p><h2 id="detail-title">{selectedRequest.document}</h2></div><button className="icon-button" onClick={() => setSelectedRequest(null)} aria-label="Close details"><Icon name="close"/></button></div><div className="detail-reference"><span>{selectedRequest.id}</span><span className={`status-badge status-${statusClass(selectedRequest.status)}`}>{selectedRequest.status}</span></div><div className="timeline"><div className="timeline-item completed"><span><Icon name="check" size={14}/></span><div><strong>Application submitted</strong><small>{fmtDate(selectedRequest.submittedAt)} · Request received</small></div></div><div className="timeline-item current"><span>2</span><div><strong>Barangay review</strong><small>Staff will review your information and attachments.</small></div></div>{['Decision and document preparation', 'Ready for pickup', 'Released'].map((label, index) => <div className="timeline-item" key={label}><span>{index + 3}</span><div><strong>{label}</strong><small>Updates will appear here as your application progresses.</small></div></div>)}</div><div className="detail-grid"><div><span>Application date</span><strong>{fmtDate(selectedRequest.submittedAt)}</strong></div><div><span>Purpose</span><strong>{selectedRequest.purpose}</strong></div><div><span>Copies</span><strong>{selectedRequest.copies}</strong></div><div><span>Payment</span><strong>{selectedRequest.payment || 'To be confirmed'}</strong></div></div><div className="pickup-info"><strong>Release instructions</strong><p>{selectedRequest.release}. Payment and pickup requirements, if any, will be confirmed after review.</p></div><div className="modal-footer"><button className="secondary-button" onClick={() => setSelectedRequest(null)}>Close</button></div></section></div>}
   </div>
 }
 

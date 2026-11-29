@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 
 const navItems = [
-  ['home', 'Dashboard', 'home'], ['file', 'My Requests', 'transactions'], ['file', 'Document Services', 'documents'],
-  ['message', 'Complaints & Reports', 'complaints'], ['news', 'Announcements', 'announcements'], ['calendar', 'Community Events', 'events'],
-  ['bell', 'Notifications', 'notifications'], ['calendar', 'Appointments', 'appointments'], ['message', 'Feedback & Satisfaction', 'feedback'], ['user', 'My Profile', 'profile'], ['file', 'My Transactions', 'transactions'],
+  ['home', 'Home', 'home'],
+  ['file', 'Request Documents', 'documents'],
+  ['file', 'My Requests', 'transactions'],
+  ['message', 'Report a Concern', 'complaints'],
+  ['user', 'My Profile', 'profile'],
 ]
 
 const iconPaths = {
@@ -22,8 +24,8 @@ export default function ResidentSidebar({ activePage = 'home', mobileNavOpen, se
   const [storedUnreadCount, setStoredUnreadCount] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('resident-notifications-v1'))
-      return saved ? saved.filter((item) => !item.read).length : 4
-    } catch { return 4 }
+      return saved ? saved.filter((item) => !item.read).length : 0
+    } catch { return 0 }
   })
   const displayedUnreadCount = unreadCount ?? storedUnreadCount
 
