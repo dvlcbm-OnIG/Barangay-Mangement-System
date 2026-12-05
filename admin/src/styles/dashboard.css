@@ -1,0 +1,97 @@
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f3f6fb;
+        color: #1f2937;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        background: #ffffff;
+        padding: 18px 20px;
+        border-radius: 14px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+        margin-bottom: 24px;
+      }
+      .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .nav-links a, .auth-button {
+        text-decoration: none;
+        color: #1d4ed8;
+        background: #eff6ff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-weight: 700;
+      }
+      .nav-links a[aria-current="page"] {
+        background: #dbeafe;
+      }
+      .auth-button {
+        border: 0;
+        cursor: pointer;
+      }
+      h1 {
+        margin: 0 0 18px;
+        font-size: 2rem;
+      }
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+      }
+      .card .label {
+        color: #64748b;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .card .value {
+        margin-top: 16px;
+        font-size: 2.2rem;
+        font-weight: 800;
+        color: #0f172a;
+      }
+      .card .subtext {
+        margin-top: 8px;
+        color: #475569;
+      }
+      .status-bar {
+        margin-top: 24px;
+        background: #fff;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.05);
+      }
+      .status-bar h2 {
+        margin: 0 0 16px;
+      }
+      .status-bar ul {
+        margin: 0;
+        padding-left: 20px;
+        color: #334155;
+        line-height: 1.8;
+      }
+      @media (max-width: 640px) {
+        .container { padding: 16px; }
+        nav { align-items: flex-start; }
+      }
+    

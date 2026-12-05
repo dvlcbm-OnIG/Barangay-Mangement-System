@@ -1,26 +1,11 @@
-import { fileURLToPath } from 'node:url'
-import { resolve } from 'node:path'
+import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-const rootDir = fileURLToPath(new URL('.', import.meta.url))
-
+// https://vite.dev/config/
 export default defineConfig({
-  base: '/',
-  server: { port: 5174, strictPort: true },
-  build: {
-    rollupOptions: {
-      input: {
-        dashboard: resolve(rootDir, 'index.html'),
-        login: resolve(rootDir, 'login.html'),
-        accounts: resolve(rootDir, 'accounts.html'),
-        residents: resolve(rootDir, 'showResidents.html'),
-        requests: resolve(rootDir, 'documentRequests.html'),
-        complaints: resolve(rootDir, 'complaints.html'),
-        assistance: resolve(rootDir, 'assistance.html'),
-        officials: resolve(rootDir, 'officials.html'),
-        announcements: resolve(rootDir, 'announcements.html'),
-        appointments: resolve(rootDir, 'appointments.html'),
-      },
-    },
+  devtools: {
+    // Remove this `apply` property to enable devtools for build as well
+    apply: 'serve',
   },
+  plugins: [react()],
 })
