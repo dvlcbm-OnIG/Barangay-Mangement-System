@@ -1,9 +1,0 @@
-
-      .account-panel { max-width: 760px; margin: 32px auto; padding: 28px; background: #fff; border: 1px solid #dce5df; border-radius: 12px; }
-      .account-panel form { display: grid; gap: 16px; }
-      .account-panel label { display: grid; gap: 7px; font-weight: 700; }
-      .account-panel input, .account-panel select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5d1; border-radius: 7px; font: inherit; }
-      #message { min-height: 24px; margin-top: 14px; }
-      #message.error { color: #a72d2d; }
-      #message.success { color: #23674f; }
-    

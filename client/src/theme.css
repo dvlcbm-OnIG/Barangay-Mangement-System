@@ -26,13 +26,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Put the chosen blue on the actions and selected navigation states in every module. */
 .auth-card > button:not(.text-button), .button-link,
 .primary-button, .button-primary, .appointment-primary, .ann-primary,
-.report-primary, .tx-primary, .assistance-primary {
+.report-primary, .tx-primary {
   border-radius: 999px !important;
   background: var(--portal-blue) !important;
   color: #fff !important;
 }
 .primary-button:hover, .button-primary:hover, .appointment-primary:hover,
-.ann-primary:hover, .report-primary:hover, .tx-primary:hover, .assistance-primary:hover {
+.ann-primary:hover, .report-primary:hover, .tx-primary:hover {
   background: #234be0 !important;
 }
 .resident-nav-link.active, .ann-nav-active, .category-scroller button.active,
@@ -76,7 +76,7 @@ p, h1, h2, h3, h4, td, th, dd, a, button, label, small, time {
 }
 .resident-main, .resident-content, .ann-main, .ann-article, .feedback-content,
 .notification-content, .services-content, .reports-content, .profile-page,
-.assistance-page, .appointment-page, .tx-content {
+.appointment-page, .tx-content {
   width: 100%;
 }
 .request-table-wrap, .tx-list, .feedback-history-list, .report-list,
@@ -138,7 +138,7 @@ input, select, textarea {
   .announcements-topbar nav { order: 3; flex: 1 1 100%; min-width: 0; gap: 16px; overflow-x: auto; padding: 7px 0 2px; white-space: nowrap; }
   .ann-page-heading, .tx-page-heading, .tx-detail-head, .feedback-page-heading,
   .notification-page-heading, .profile-title, .service-page-heading,
-  .assistance-section-heading, .section-heading {
+  .section-heading {
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
@@ -300,7 +300,7 @@ input, select, textarea {
 /* Shared small-screen safeguards for all resident pages. */
 .resident-shell, .resident-main, .resident-content, .profile-page, .reports-content,
 .services-content, .feedback-content, .notification-content, .tx-content, .ann-main,
-.portal, .signup-page, .appointment-page, .assistance-page {
+.portal, .signup-page, .appointment-page {
   min-width: 0;
   max-width: 100%;
 }

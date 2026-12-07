@@ -2,33 +2,30 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { supabase } from './legacy/scripts/supabase.js'
 import { supabaseFetch } from './legacy/scripts/data.js'
 import responsiveCss from './legacy/scripts/responsive.css?raw'
-import accountsCss from './styles/accounts.css?raw'
 import announcementsCss from './styles/announcements.css?raw'
 import appointmentsCss from './styles/appointments.css?raw'
-import assistanceCss from './styles/assistance.css?raw'
 import complaintsCss from './styles/complaints.css?raw'
 import dashboardCss from './styles/dashboard.css?raw'
 import loginCss from './styles/login.css?raw'
 import requestsCss from './styles/requests.css?raw'
 import residentsCss from './styles/residents.css?raw'
 
-const cssByPage = { accounts: accountsCss, announcements: announcementsCss, appointments: appointmentsCss, assistance: assistanceCss, complaints: complaintsCss, dashboard: dashboardCss, login: loginCss, requests: requestsCss, residents: residentsCss }
+const cssByPage = { announcements: announcementsCss, appointments: appointmentsCss, complaints: complaintsCss, dashboard: dashboardCss, login: loginCss, requests: requestsCss, residents: residentsCss }
 const paths = {
   dashboard: '/', residents: '/showResidents.html', requests: '/documentRequests.html', complaints: '/complaints.html',
-  assistance: '/assistance.html', announcements: '/announcements.html',
-  appointments: '/appointments.html', accounts: '/accounts.html', login: '/login.html',
+  announcements: '/announcements.html',
+  appointments: '/appointments.html', login: '/login.html',
 }
 const navSets = {
-  dashboard: ['dashboard','residents','requests','complaints','assistance','announcements','appointments','accounts'],
-  residents: ['dashboard','residents','requests','complaints','announcements','accounts'],
-  requests: ['dashboard','residents','requests','complaints','announcements','accounts'],
-  complaints: ['dashboard','residents','requests','complaints','announcements','accounts'],
-  announcements: ['dashboard','residents','requests','complaints','announcements','accounts'],
-  accounts: ['dashboard','residents','requests','complaints','announcements','accounts'],
+  dashboard: ['dashboard','residents','requests','complaints','announcements','appointments'],
+  residents: ['dashboard','residents','requests','complaints','announcements'],
+  requests: ['dashboard','residents','requests','complaints','announcements'],
+  complaints: ['dashboard','residents','requests','complaints','announcements'],
+  announcements: ['dashboard','residents','requests','complaints','announcements'],
   appointments: ['dashboard','residents','requests','complaints','announcements','appointments'],
-  assistance: ['dashboard','requests','complaints','appointments','assistance'],
 }
-const labels = { dashboard:'Dashboard', residents:'Resident Approvals', requests:'Document Requests', complaints:'Complaints', assistance:'Requests & Assistance',  announcements:'Announcements', appointments:'Appointments', accounts:'Accounts' }
+const labels = { dashboard:'Dashboard', residents:'Resident Approvals', requests:'Document Requests', complaints:'Complaints', announcements:'Announcements', appointments:'Appointments' }
+const todayInManila = () => new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
 
 function useStaffAccess(allowed = ['admin'], signOutOnDenied = true) {
   const roleList = allowed.join('|')
@@ -53,7 +50,7 @@ function useStaffAccess(allowed = ['admin'], signOutOnDenied = true) {
 }
 
 function usePage(page, title) {
-  const access = useStaffAccess(page === 'assistance' || page === 'appointments' ? ['admin','staff'] : ['admin'])
+  const access = useStaffAccess(page === 'appointments' ? ['admin','staff'] : ['admin'])
   useEffect(() => {
     document.title = title
     document.body.className = page === 'login' ? 'login-page' : ''
@@ -80,8 +77,8 @@ function AuthNav({ page, confirmLogout = true }) {
     window.location.replace('/login.html')
   }
   const links=(navSets[page]||navSets.dashboard).map((key)=><a key={key} href={paths[key]} aria-current={page===key?'page':undefined}>{labels[key]}</a>)
-  const hasLinksWrapper=['dashboard','accounts','appointments'].includes(page)
-  const logoutClass=['dashboard','accounts','appointments'].includes(page)?'auth-button':page==='assistance'?'secondary':undefined
+  const hasLinksWrapper=['dashboard','appointments'].includes(page)
+  const logoutClass=['dashboard','appointments'].includes(page)?'auth-button':undefined
   return <>
     <nav aria-label="Staff navigation">
       {hasLinksWrapper?<div className="nav-links">{links}</div>:links}
@@ -129,7 +126,7 @@ function Login() {
     void supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) return
       const { data: profile } = await supabase.from('app_user_profiles').select('role').eq('user_id', session.user.id).maybeSingle()
-      if (['admin','staff'].includes(profile?.role)) window.location.replace(profile.role === 'staff' ? '/assistance.html' : '/')
+      if (['admin','staff'].includes(profile?.role)) window.location.replace(profile.role === 'staff' ? '/appointments.html' : '/')
       else await supabase.auth.signOut()
     })
   }, [])
@@ -142,7 +139,7 @@ function Login() {
       const { data: profile, error: profileError } = await supabase.from('app_user_profiles').select('role').eq('user_id', data.user.id).maybeSingle()
       if (profileError) { await supabase.auth.signOut(); throw profileError }
       if (!['admin','staff'].includes(profile?.role)) { await supabase.auth.signOut(); throw new Error('This account does not have staff access.') }
-      setMessage({ text:'Signed in. Opening the staff workspace…', type:'success' }); window.location.replace(profile.role === 'staff' ? '/assistance.html' : '/')
+      setMessage({ text:'Signed in. Opening the staff workspace…', type:'success' }); window.location.replace(profile.role === 'staff' ? '/appointments.html' : '/')
     } catch (error) { setMessage({ text:error.message || 'Unable to sign in.', type:'error' }) } finally { setBusy(false) }
   }
   const reset = async (event) => {
@@ -177,7 +174,7 @@ const definitions = {
     {name:'status',label:'Status',type:'select',required:true,options:['Submitted','Under Review','Validated','Resolved','Rejected']},{name:'priority',label:'Priority',type:'select',required:true,options:['Low','Medium','High','Urgent']},
   ] },
   announcements: { endpoint:'/announcement', name:'announcements', title:'Announcements', formId:'announcement-form', fields:[
-    {name:'announcement_id',label:'Announcement ID',type:'text',editable:false},{name:'title',label:'Title',type:'text',required:true},{name:'content',label:'Content',type:'textarea',required:true},{name:'date_published',label:'Date Published',type:'date'},
+    {name:'announcement_id',label:'Announcement ID',type:'text',editable:false},{name:'title',label:'Title',type:'text',required:true},{name:'content',label:'Content',type:'textarea',required:true},{name:'date_published',label:'Date Published',type:'date',required:true},
   ] },
 }
 
@@ -185,7 +182,7 @@ const parseResponse = async (response) => { const result = await response.json()
 const dateLabel = (value) => value ? new Date(`${String(value).slice(0,10)}T00:00:00`).toLocaleDateString() : ''
 
 function Field({ field, value, onChange, residents, editing = false }) {
-  const common = { name:field.name, required:field.required, value:field.type==='date'&&value?String(value).slice(0,10):value??'', onChange: (event) => onChange?.(event.target.value), 'aria-label':field.label }
+  const common = { name:field.name, required:field.required, min:field.name==='date_published'?todayInManila():undefined, value:field.type==='date'&&value?String(value).slice(0,10):value??'', onChange: (event) => onChange?.(event.target.value), 'aria-label':field.label }
   if (field.type === 'select' || field.type === 'resident') {
     const options = field.type === 'resident' ? residents.map((resident) => ({ value:resident.id, label:`${resident.full_name} (${resident.resident_id || resident.id})` })) : field.options.map((option) => ({ value:option, label:option }))
     return <select {...common}>{!field.required && <option value="">{field.type === 'resident' ? 'Not a resident' : 'Select...'}</option>}{value && !options.some((option) => String(option.value) === String(value)) && <option value={value}>{value}</option>}{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
@@ -289,11 +286,11 @@ function DataTablePage({ kind }) {
   }
   return <>
     <div className="container"><AuthNav page={kind} />
-      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row">{[['Pending Verification','Pending requests'],['Verified','Approved'],['Rejected','Rejected'],['All','All accounts']].map(([value,label])=><button type="button" key={value} className={residentFilter===value?'':'secondary'} onClick={()=>setResidentFilter(value)}>{label}</button>)}</div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='All'?'All resident accounts':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div><Table /><div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
+      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row"><label className="resident-filter" htmlFor="resident-status-filter"><span>Account status</span><select id="resident-status-filter" value={residentFilter} onChange={(event) => setResidentFilter(event.target.value)}><option value="Pending Verification">Pending requests</option><option value="Verified">Approved</option><option value="Rejected">Rejected</option><option value="All">All accounts</option></select></label></div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='Verified'?'Approved':residentFilter==='All'?'All resident accounts':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div><Table /><div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
       {kind === 'requests' && <><section className="panel"><h1>Document Requests</h1><p>Residents submit requests through the client portal. The resident name is linked from the account on file; review the request details and update its status below.</p><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Request List</h2><Table /></section></>}
       {kind === 'complaints' && <><section className="panel"><h1>Complaint Submission</h1><form id="complaint-form" key={formKey} onSubmit={submit}><label>Resident (optional)<select name="resident_id" defaultValue=""><option value="">Not a resident</option>{residents.map((resident)=><option value={resident.id} key={resident.id}>{resident.full_name} ({resident.resident_id || resident.id})</option>)}</select></label><label>Complainant Name<input name="complainant_name" required /></label><label>Contact Number<input type="tel" name="complainant_contact" maxLength="20" /></label><label>Complaint Type<select name="complaint_type" required defaultValue=""><option value="">Select type</option>{['Noise','Public Safety','Infrastructure','Sanitation','Other'].map((value)=><option key={value}>{value}</option>)}</select></label><label>Priority<select name="priority" defaultValue="Medium">{['Low','Medium','High','Urgent'].map((value)=><option key={value}>{value}</option>)}</select></label><label>Subject<input name="subject" required /></label><div style={{gridColumn:'1/-1'}}><label>Details<textarea name="description" required /></label></div><div style={{display:'flex',alignItems:'end'}}><button type="submit" disabled={busy}>Submit Complaint</button></div></form><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Complaints Queue</h2><Table /></section><section className={`receipt-box ${receipt ? 'printable' : ''}`} id="complaint-receipt" aria-live="polite"><div className="no-print" style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',marginBottom:16}}><h3>Complaint Receipt</h3><button type="button" className="secondary" id="print-receipt" onClick={()=>window.print()}>Print Receipt</button></div>{receipt && <div id="receipt-content">{[['Complaint ID',receipt.complaint_id || String(receipt.id)],['Complainant',receipt.complainant_name],['Contact',receipt.complainant_contact],['Type',receipt.complaint_type],['Subject',receipt.subject],['Status',receipt.status],['Priority',receipt.priority],['Submitted',new Date(receipt.created_at).toLocaleString()]].map(([key,value])=><p key={key}><strong>{key}: </strong>{value || 'Not provided'}</p>)}<div><strong>Details:</strong><br />{String(receipt.description || '').split('\n').map((line,index)=><span key={index}>{index > 0 && <br />}{line}</span>)}</div></div>}</section></>}
       {kind === 'announcements' && <><section className="panel"><h1>Announcements</h1><form id={def.formId} key={formKey} onSubmit={submit}>
-        <label>Title<input name="title" required /></label><label>Date Published<input type="date" name="date_published" /></label><div style={{gridColumn:"1/-1"}}><label>Content<textarea name="content" required /></label></div>
+        <label>Title<input name="title" required /></label><label>Date Published<input type="date" name="date_published" min={todayInManila()} defaultValue={todayInManila()} required /></label><div style={{gridColumn:"1/-1"}}><label>Content<textarea name="content" required /></label></div>
         <div style={{display:"flex",alignItems:"end"}}><button type="submit" disabled={busy}>Publish Announcement</button></div></form><Message error={message.error}>{message.text}</Message></section><section className="panel"><Table /></section></>}
     </div>
     <ConfirmDialog open={removeId !== null} title="Delete this record?" description="This action cannot be undone." onCancel={()=>setRemoveId(null)} onConfirm={deleteRecord} />
@@ -306,63 +303,6 @@ function DataTablePage({ kind }) {
 
 function EmptyRow({ columns }) { return <tr className="empty-row"><td colSpan={columns} className="muted">No records found.</td></tr> }
 
-function AccountsPage() {
-  const access = useStaffAccess()
-  const [profiles, setProfiles] = useState([])
-  const [selected, setSelected] = useState('')
-  const [email, setEmail] = useState('')
-  const [busy, setBusy] = useState(true)
-  const [message, setMessage] = useState({ text: '', error: false })
-
-  useEffect(() => {
-    document.title = 'Resident Account Invitations | Barangay Admin'
-    if (!access.ready) return
-    void (async () => {
-      try {
-        const all = []
-        let start = 0
-        while (true) {
-          const { data, error } = await supabase.from('residents').select('id, full_name, resident_id').order('id', { ascending: true }).range(start, start + 499)
-          if (error) throw error
-          all.push(...(data || []))
-          if (!data || data.length < 500) break
-          start += 500
-        }
-        setProfiles(all.map((resident) => ({
-          value: String(resident.id),
-          text: 'Resident · ' + (resident.full_name || 'Unnamed') + ' · ' + (resident.resident_id || resident.id),
-        })))
-      } catch (error) {
-        setMessage({ text: error.message || 'Unable to load resident profiles.', error: true })
-      } finally {
-        setBusy(false)
-      }
-    })()
-  }, [access.ready])
-
-  const submit = async (event) => {
-    event.preventDefault()
-    if (!selected) { setMessage({ text: 'Choose a resident profile.', error: true }); return }
-    setBusy(true)
-    try {
-      const result = await parseResponse(await supabaseFetch('/account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profile_type: 'resident', profile_id: Number(selected), email: email.trim() }),
-      }))
-      setMessage({ text: result.message || 'Invitation sent.', error: false })
-      setEmail('')
-      setSelected('')
-    } catch (error) {
-      setMessage({ text: error.message || 'Unable to send the invitation.', error: true })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  if (!access.ready) return null
-  return <div className="container"><AuthNav page="accounts"/><main className="account-panel"><h1>Invite a resident</h1><p>Supabase will email an invitation link. The resident chooses a password when they accept.</p><form id="account-form" onSubmit={submit}><label htmlFor="profile-choice">Resident profile</label><select id="profile-choice" required value={selected} disabled={busy} onChange={(event) => setSelected(event.target.value)}><option value="">{busy ? 'Loading residents…' : 'Choose a resident…'}</option>{profiles.map((profile) => <option key={profile.value} value={profile.value}>{profile.text}</option>)}</select><label htmlFor="account-email">Email address</label><input id="account-email" name="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /><button type="submit" disabled={busy}>Send invitation</button></form><div id="message" aria-live="polite" className={message.error ? 'error' : 'success'}>{message.text}</div></main></div>
-}
 
 const appointmentStatuses=['Requested','Confirmed','Rescheduled','Cancelled','Completed','No-show']
 const localDate=(value)=>value?new Date(`${value}T12:00:00+08:00`).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric',timeZone:'Asia/Manila'}):'—'
@@ -400,30 +340,11 @@ function AppointmentsPage() {
   </main>
 }
 
-const assistanceStatuses=['Submitted','Under Review','Action Required','Assigned','In Progress','Referred','Completed','Closed']
-const assistanceCategories=['Assistance from barangay officials','Barangay visit','Community assistance','Referral to another government office','Assistance for senior citizens','Assistance for persons with disabilities','Assistance for families in need','Other general inquiry']
-const dateTime=(value)=>value?new Date(value).toLocaleString():'—'
-
-function AssistancePage() {
-  const access=useStaffAccess(['admin','staff']);const [rows,setRows]=useState([]);const [current,setCurrent]=useState(null);const [detail,setDetail]=useState(null);const [events,setEvents]=useState([]);const [attachments,setAttachments]=useState([]);const [filters,setFilters]=useState({status:'',category:'',from:'',to:'',tracking:'',assignee:''});const [message,setMessage]=useState({text:'',error:false});const [busy,setBusy]=useState(false)
-  const say=(text,error=false)=>setMessage({text,error})
-  const loadQueue=useCallback(async()=>{const activeFilters=filters;let query=supabase.from('assistance_requests').select('id,tracking_number,category,status,assigned_to,created_at,updated_at,resident_id').order('created_at',{ascending:false}).limit(300);if(activeFilters.status)query=query.eq('status',activeFilters.status);if(activeFilters.category)query=query.eq('category',activeFilters.category);if(activeFilters.tracking.trim())query=query.ilike('tracking_number',`%${activeFilters.tracking.trim()}%`);if(activeFilters.assignee.trim())query=query.eq('assigned_to',activeFilters.assignee.trim());if(activeFilters.from)query=query.gte('created_at',`${activeFilters.from}T00:00:00`);if(activeFilters.to)query=query.lte('created_at',`${activeFilters.to}T23:59:59`);const {data,error}=await query;if(error){say(error.message,true);return}setRows(data||[])},[filters])
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(()=>{document.title='Requests & Assistance | Staff';if(access.ready)void Promise.resolve().then(loadQueue)},[access.ready])
-  const openRequest=async(id)=>{say('');const {data:row,error}=await supabase.from('assistance_requests').select('*').eq('id',id).single();if(error){say(error.message,true);return}setCurrent(row);setDetail(row);const [eventResult,fileResult]=await Promise.all([supabase.from('assistance_request_events').select('id,event_type,status,message,resident_visible,actor_id,created_at').eq('request_id',id).order('created_at'),supabase.from('assistance_request_attachments').select('id,file_name,object_path').eq('request_id',id).order('created_at')]);if(eventResult.error||fileResult.error){say((eventResult.error||fileResult.error).message,true);return}setEvents(eventResult.data||[]);setAttachments(fileResult.data||[])}
-  const saveUpdate=async(event)=>{event.preventDefault();if(!current)return;const form=event.currentTarget;const assigned=form.elements.assigned_to.value.trim()||null;const assignedName=form.elements.assigned_personnel.value.trim()||null;const status=form.elements.status.value;const response=form.elements.response.value.trim();const internal=form.elements.internal_note.value.trim();const follow=form.elements.follow_up.value.trim();if(assigned&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assigned)){say('Enter a valid staff account UUID or leave assignment blank.',true);return}setBusy(true);say('Saving update…');try{const {error:updateError}=await supabase.from('assistance_requests').update({assigned_to:assigned,assigned_personnel:assignedName,status,updated_at:new Date().toISOString()}).eq('id',current.id);if(updateError)throw updateError;const next=[];if(assigned!==current.assigned_to)next.push({request_id:current.id,event_type:'assignment',message:assigned?`Assigned to staff account ${assigned}.`:'Assignment cleared.',resident_visible:true,status});if(status!==current.status)next.push({request_id:current.id,event_type:'status',message:`Status changed to ${status}.`,resident_visible:true,status});if(response)next.push({request_id:current.id,event_type:'response',message:response,resident_visible:true,status});if(internal)next.push({request_id:current.id,event_type:'internal_note',message:internal,resident_visible:false,status});if(follow)next.push({request_id:current.id,event_type:'follow_up',message:follow,resident_visible:true,status});if(next.length){const {error}=await supabase.from('assistance_request_events').insert(next);if(error)throw error}say('Request updated and activity recorded.');await openRequest(current.id);form.reset()}catch(error){say(error.message||'Could not save update.',true)}finally{setBusy(false)}}
-  const openAttachment=async(file)=>{const {data,error}=await supabase.storage.from('assistance-private').createSignedUrl(file.object_path,60);if(error)say(error.message,true);else window.open(data.signedUrl,'_blank','noopener,noreferrer')}
-  if(!access.ready)return null
-  return <main className="container"><AuthNav page="assistance" confirmLogout={false}/><h1>Requests &amp; Assistance</h1><Message error={message.error}>{message.text}</Message>
-    {!current?<section className="panel" id="queue-panel"><h2>Request queue</h2><div className="filters"><label>Status<select value={filters.status} onChange={(event)=>setFilters({...filters,status:event.target.value})}><option value="">All statuses</option>{assistanceStatuses.map((item)=><option key={item}>{item}</option>)}</select></label><label>Category<select value={filters.category} onChange={(event)=>setFilters({...filters,category:event.target.value})}><option value="">All categories</option>{assistanceCategories.map((item)=><option key={item}>{item}</option>)}</select></label><label>Submitted after<input type="date" value={filters.from} onChange={(event)=>setFilters({...filters,from:event.target.value})}/></label><label>Submitted before<input type="date" value={filters.to} onChange={(event)=>setFilters({...filters,to:event.target.value})}/></label><label>Tracking number<input placeholder="BAR-…" value={filters.tracking} onChange={(event)=>setFilters({...filters,tracking:event.target.value})}/></label><label>Assigned personnel UUID<input placeholder="Optional" value={filters.assignee} onChange={(event)=>setFilters({...filters,assignee:event.target.value})}/></label><button id="refresh" onClick={()=>void loadQueue()}>Apply filters</button></div><div id="queue" className="request-list" role="list" aria-live="polite">{rows.length?rows.map((row)=><button className="request-row" key={row.id} onClick={()=>void openRequest(row.id)}><span><strong>{row.tracking_number} · {row.category}</strong><small>{row.status} · Submitted {dateTime(row.created_at)} · Assigned {row.assigned_to?'Yes':'No'}</small></span><span>Open →</span></button>):<p>No requests match these filters.</p>}</div></section>:<section className="panel" id="detail-panel"><button type="button" className="secondary" id="back" onClick={()=>{setCurrent(null);setDetail(null);void loadQueue()}}>← Queue</button><h2>{detail?.tracking_number} · {detail?.category}</h2><div className="detail-grid">{[['Status',<b className="badge">{detail?.status}</b>],['Resident ID',detail?.resident_id],['Submitted',dateTime(detail?.created_at)],['Last updated',dateTime(detail?.updated_at)],['Assigned personnel',detail?.assigned_personnel||detail?.assigned_to||'Not assigned'],['Description',detail?.description],...(detail?.preferred_date?[['Visit preference',`${detail.preferred_date} ${detail.preferred_time||''} · ${detail.visit_location||'No location'}`]]:[])].map(([key,value])=><Fragment key={key}><span>{key}</span><span>{value}</span></Fragment>)}</div><h3>Attachments</h3><div id="attachments">{attachments.length?attachments.map((file)=><p key={file.id}><button className="secondary" type="button" onClick={()=>void openAttachment(file)}>Open {file.file_name}</button></p>):<p>No attachments.</p>}</div><h3>Staff activity</h3><ol id="history" className="history">{events.length?events.map((event)=><li key={event.id}><strong>{event.event_type.replaceAll('_',' ')}{event.status?` · ${event.status}`:''}</strong><small>{dateTime(event.created_at)} · {event.resident_visible?'Resident visible':'Internal'}</small><p>{event.message}</p><small>Recorded by {event.actor_id}</small></li>):<li>No staff activity recorded yet.</li>}</ol><form id="update-form" key={detail?.updated_at} className="update-form" onSubmit={saveUpdate}><h3>Assignment and follow-up</h3><label>Assigned personnel user ID<input name="assigned_to" defaultValue={detail?.assigned_to||''} placeholder="UUID of staff account" /></label><label>Assigned personnel name<input name="assigned_personnel" defaultValue={detail?.assigned_personnel||''} maxLength="160" placeholder="Name shown to the resident" /></label><label>Current status<select name="status" defaultValue={detail?.status} required>{assistanceStatuses.map((item)=><option key={item}>{item}</option>)}</select></label><label>Resident-visible response<textarea name="response" placeholder="Visible in the resident’s request tracking" /></label><label>Internal staff note<textarea name="internal_note" placeholder="Staff only; never shown to the resident" /></label><label>Follow-up action, referral, or visit arrangement<textarea name="follow_up" placeholder="Record a referral, next step, or visit arrangement" /></label><button id="save-update" disabled={busy}>Save update</button></form></section>}
-  </main>
-}
-
 function App() {
   const route = window.location.pathname
-  const page = route === '/login.html' ? 'login' : route === '/showResidents.html' ? 'residents' : route === '/documentRequests.html' ? 'requests' : route === '/complaints.html' ? 'complaints' : route === '/announcements.html' ? 'announcements' : route === '/accounts.html' ? 'accounts' : route === '/appointments.html' ? 'appointments' : route === '/assistance.html' ? 'assistance' : 'dashboard'
+  const page = route === '/login.html' ? 'login' : route === '/showResidents.html' ? 'residents' : route === '/documentRequests.html' ? 'requests' : route === '/complaints.html' ? 'complaints' : route === '/announcements.html' ? 'announcements' : (route === '/appointments.html' || route === '/assistance.html') ? 'appointments' : 'dashboard'
   const styles = useMemo(() => `${cssByPage[page] || dashboardCss}\n${responsiveCss}`, [page])
-  return <><style>{styles}</style>{page === 'login' ? <Login /> : page === 'dashboard' ? <Dashboard /> : definitions[page] ? <DataTablePage kind={page} /> : page === 'accounts' ? <AccountsPage /> : page === 'appointments' ? <AppointmentsPage /> : <AssistancePage />}</>
+  return <><style>{styles}</style>{page === 'login' ? <Login /> : page === 'dashboard' ? <Dashboard /> : definitions[page] ? <DataTablePage kind={page} /> : page === 'appointments' ? <AppointmentsPage /> : <Dashboard />}</>
 }
 
 export default App

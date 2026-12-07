@@ -7,25 +7,11 @@ const resources = {
   announcement: 'announcements',
 }
 
+const todayInManila = () => new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
 export async function supabaseFetch(input, init = {}) {
   const url = new URL(input instanceof Request ? input.url : input, window.location.origin)
   const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase()
-  if (url.pathname === '/account' && method === 'POST') {
-    try {
-      const { data, error } = await supabase.functions.invoke('create-profile-account', {
-        body: await readPayload(init),
-      })
-      if (error) throw error
-      return jsonResponse(data, 201)
-    } catch (error) {
-      const errorResponse = error.context
-      if (errorResponse && typeof errorResponse.json === 'function') {
-        const body = await errorResponse.json().catch(() => null)
-        if (body?.message) return jsonResponse(body, errorResponse.status || 400)
-      }
-      return jsonResponse({ message: error.message || 'Unable to send the account invitation.' }, 400)
-    }
-  }
   const route = url.pathname.match(/^\/(resident|document-request|complaint|announcement)(?:\/(\d+))?$/)
 
   try {
@@ -123,7 +109,8 @@ async function createRecord(resource, table, payload) {
   }
   if (resource === 'announcement') {
     record.announcement_id ||= `ANN-${Date.now()}`
-    record.date_published ||= new Date().toISOString().slice(0, 10)
+    record.date_published ||= todayInManila()
+    if (record.date_published < todayInManila()) throw new Error('Announcement date must be today or a future date.')
   }
   if (resource === 'document-request') {
     record.date_requested ||= new Date().toISOString().slice(0, 10)
@@ -139,6 +126,9 @@ async function createRecord(resource, table, payload) {
 async function updateRecord(resource, table, id, payload) {
   const record = { ...payload }
   if ('resident_id' in record) record.resident_id = record.resident_id ? Number(record.resident_id) : null
+  if (resource === 'announcement' && 'date_published' in record) {
+    if (!record.date_published || record.date_published < todayInManila()) throw new Error('Announcement date must be today or a future date.')
+  }
   for (const key of Object.keys(record)) if (record[key] === '') record[key] = null
   if (resource === 'complaint') record.updated_at = new Date().toISOString()
 

@@ -6,7 +6,6 @@ const serviceTransactions = [
   { title: 'Barangay Clearance', reference: 'BR-2026-00124', type: 'Document service', completed: '2026-11-20' },
   { title: 'Certificate of Residency', reference: 'BR-2026-00118', type: 'Document service', completed: '2026-11-15' },
   { title: 'Complaint Resolution', reference: 'CR-2026-00032', type: 'Complaint', completed: '2026-11-08' },
-  { title: 'Assistance Request', reference: 'AR-2026-00021', type: 'Community assistance', completed: '2026-10-29' },
 ]
 const suggestionCategories = ['Service Improvement', 'Community Programs', 'Facilities', 'Accessibility', 'Digital Services', 'Other']
 const issueCategories = ['Login & Account', 'Document Requests', 'Complaints & Reports', 'Notifications', 'Navigation', 'Uploads', 'Other Technical Issues']
