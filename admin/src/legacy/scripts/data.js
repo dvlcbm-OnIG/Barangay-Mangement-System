@@ -4,7 +4,6 @@ const resources = {
   resident: 'residents',
   'document-request': 'document_requests',
   complaint: 'complaints',
-  official: 'officials',
   announcement: 'announcements',
 }
 
@@ -27,7 +26,7 @@ export async function supabaseFetch(input, init = {}) {
       return jsonResponse({ message: error.message || 'Unable to send the account invitation.' }, 400)
     }
   }
-  const route = url.pathname.match(/^\/(resident|document-request|complaint|official|announcement)(?:\/(\d+))?$/)
+  const route = url.pathname.match(/^\/(resident|document-request|complaint|announcement)(?:\/(\d+))?$/)
 
   try {
     if (url.pathname === '/dashboard' && method === 'GET') {
@@ -122,7 +121,6 @@ async function createRecord(resource, table, payload) {
     record.priority ||= 'Medium'
     record.updated_at = new Date().toISOString()
   }
-  if (resource === 'official') record.official_id ||= `OFF-${Date.now()}`
   if (resource === 'announcement') {
     record.announcement_id ||= `ANN-${Date.now()}`
     record.date_published ||= new Date().toISOString().slice(0, 10)
