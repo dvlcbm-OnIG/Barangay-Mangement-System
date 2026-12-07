@@ -52,17 +52,15 @@ export default function ResidentDashboard({ session, onSignOut, onReports, onTra
         if (link?.role !== 'resident' || !link.resident_id) throw new Error('This account is not linked to a resident profile.')
         const results = await Promise.all([
           supabase.from('residents').select('full_name, first_name, account_status').eq('id', link.resident_id).maybeSingle(),
-          supabase.from('document_requests').select('id, document_type, date_requested, created_at, status').eq('resident_id', link.resident_id).order('created_at', { ascending: false }).limit(50),
+          supabase.from('document_requests').select('id, document_type, date_requested, created_at, status, purpose, copies, release_method').eq('resident_id', link.resident_id).order('created_at', { ascending: false }).limit(50),
           supabase.from('complaints').select('id, complaint_id, subject, created_at, status').eq('resident_id', link.resident_id).order('created_at', { ascending: false }).limit(20),
           supabase.from('announcements').select('id, title, content, date_published').lte('date_published', new Date().toISOString().slice(0, 10)).order('date_published', { ascending: false }).limit(3),
         ])
         const failed = results.find((result) => result.error)
         if (failed) throw failed.error
         if (active) {
-          let localRequests = []
-          try { localRequests = JSON.parse(localStorage.getItem(`resident-document-requests-${session.user.id}`) || '[]') || [] } catch { localRequests = [] }
           setResident(results[0].data)
-          setRequests([...(results[1].data || []), ...localRequests.map((item) => ({ id: item.id, document_type: item.document, created_at: item.submittedAt, status: item.status }))])
+          setRequests(results[1].data || [])
           setComplaints(results[2].data || [])
           setAnnouncements(results[3].data || [])
         }

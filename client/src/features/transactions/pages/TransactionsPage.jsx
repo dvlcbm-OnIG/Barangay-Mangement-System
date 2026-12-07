@@ -36,7 +36,7 @@ export default function TransactionsPage({ session, onBack, onSignOut, onNavigat
         if (profile?.role !== 'resident' || !profile.resident_id) throw new Error('This account is not linked to a resident profile.')
         const [complaints, documents] = await Promise.all([
           supabase.from('complaints').select('id, complaint_id, subject, complaint_type, description, status, created_at, updated_at, resolved_at, incident_location, scheduled_at, scheduled_instructions, resolution_details, closure_note').eq('resident_id', profile.resident_id),
-          supabase.from('document_requests').select('id, reference_number, document_type, date_requested, status, created_at, updated_at').eq('resident_id', profile.resident_id),
+          supabase.from('document_requests').select('id, reference_number, document_type, date_requested, status, created_at, updated_at, purpose, copies, release_method').eq('resident_id', profile.resident_id),
         ])
         if (complaints.error) throw complaints.error
         if (documents.error) throw documents.error
@@ -44,18 +44,6 @@ export default function TransactionsPage({ session, onBack, onSignOut, onNavigat
           ...(complaints.data || []).map((row) => ({ ...row, service: 'complaint', name: row.subject || row.complaint_type || 'Complaint', reference: row.complaint_id || `CMP-${String(row.id).padStart(8, '0')}`, submitted: row.created_at, updated: row.updated_at || row.created_at, href: '#complaints' })),
           ...(documents.data || []).map((row) => ({ ...row, service: 'document_request', name: row.document_type || 'Document request', reference: row.reference_number || `REQ-${String(row.id).padStart(8, '0')}`, submitted: row.created_at || row.date_requested, updated: row.updated_at || row.created_at || row.date_requested, href: '#documents' })),
         ]
-        const localRequests = JSON.parse(localStorage.getItem(`resident-document-requests-${session.user.id}`) || '[]') || []
-        records.push(...localRequests.map((row) => ({
-          ...row,
-          id: row.id,
-          service: 'document_request',
-          name: row.document || 'Document request',
-          document_type: row.document || 'Document request',
-          reference: row.id,
-          submitted: row.submittedAt,
-          updated: row.updatedAt || row.submittedAt,
-          localRequest: true,
-        })))
         if (active) setItems(records)
       } catch (loadError) { if (active) setError(loadError.message || 'Transactions could not be loaded.') }
       finally { if (active) setLoading(false) }

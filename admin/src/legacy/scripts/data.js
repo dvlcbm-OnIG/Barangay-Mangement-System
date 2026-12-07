@@ -63,7 +63,7 @@ export async function supabaseFetch(input, init = {}) {
 
 async function listRecords(resource, table, url) {
   const joined = resource === 'document-request' || resource === 'complaint'
-  const projection = joined ? '*, residents(full_name)' : '*'
+  const projection = resource === 'document-request' ? '*, residents(full_name,address,contact_number,email), document_request_attachments(id,file_name,object_path,content_type,file_size)' : joined ? '*, residents(full_name)' : '*'
   let query = supabase.from(table).select(projection, resource === 'resident' ? { count: 'exact' } : undefined)
 
   if (resource === 'resident') {
@@ -103,6 +103,12 @@ async function listRecords(resource, table, url) {
   return (data || []).map((record) => ({
     ...record,
     resident_name: record.residents?.full_name || null,
+    ...(resource === 'document-request' ? {
+      resident_address: record.residents?.address || null,
+      resident_contact: record.residents?.contact_number || null,
+      resident_email: record.residents?.email || null,
+      attachments: record.document_request_attachments || [],
+    } : {}),
   }))
 }
 
