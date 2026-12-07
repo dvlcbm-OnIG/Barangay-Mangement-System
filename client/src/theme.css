@@ -232,7 +232,8 @@ input, select, textarea {
   border-right-color: #edf0ef !important;
 }
 .resident-nav-rail ~ .resident-main { margin-left: 216px; }
-.resident-nav-rail .brand, .resident-nav-rail .sidebar-community { display: none !important; }
+.resident-nav-rail .sidebar-community { display: none !important; }
+.resident-nav-rail .brand { display: flex !important; padding: 0 8px 18px !important; font-size: 14px !important; }
 .resident-nav-rail .nav-label {
   margin: 0 8px 14px !important;
   color: #8b9993 !important;

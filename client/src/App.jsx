@@ -9,12 +9,13 @@ import TransactionsPage from './features/transactions/pages/TransactionsPage.jsx
 import ResidentDashboard from './ResidentDashboard.jsx'
 import NotificationsPage from './NotificationsPage.jsx'
 import AnnouncementsPage from './AnnouncementsPage.jsx'
+import ProfilePhotoPicker from './ProfilePhotoPicker.jsx'
 
 const adminAppUrl = import.meta.env.VITE_ADMIN_APP_URL
-const successMessage = 'Your account has been registered successfully. Please wait for barangay staff to verify your account.'
+const successMessage = 'Your account has been registered successfully. Please wait for Pasonanca barangay staff to verify your account.'
 
-function BrandMark() {
-  return <span className="brand-mark" aria-hidden="true"><span>BP</span></span>
+function ResidentBrand() {
+  return <a className="brand" href="/" aria-label="Pasonanca - Barangay Management System, Resident Portal"><span className="brand-copy"><strong>Pasonanca - Barangay Management System</strong><small>Resident Portal</small></span></a>
 }
 
 function PasswordField({ name, label, show, onToggle, autoComplete, placeholder }) {
@@ -61,6 +62,7 @@ function App() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [registrationComplete, setRegistrationComplete] = useState(false)
   const [photoNeedsFollowup, setPhotoNeedsFollowup] = useState(false)
+  const [croppedProfilePhoto, setCroppedProfilePhoto] = useState(null)
 
   const setFeedback = (text, type = '') => {
     setMessage(text)
@@ -181,7 +183,7 @@ function App() {
     const password = String(formData.get('password') || '')
     const confirmPassword = String(formData.get('confirm_password') || '')
     const normalizedPhone = value('mobile_number').replace(/[\s().-]/g, '')
-    const profilePhoto = formData.get('profile_photo')
+    const profilePhoto = croppedProfilePhoto
 
     if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
       setFeedback('Username must be 3–32 characters using letters, numbers, periods, underscores, or hyphens.', 'error')
@@ -191,11 +193,11 @@ function App() {
       setFeedback('Enter a valid Philippine mobile number, such as 09171234567 or +639171234567.', 'error')
       return
     }
-    if (!(profilePhoto instanceof File) || !profilePhoto.size || !['image/jpeg','image/png'].includes(profilePhoto.type) || profilePhoto.size > 3 * 1024 * 1024) {
-      setFeedback('Upload a valid JPG or PNG profile photo up to 3 MB.', 'error')
+    if (!(profilePhoto instanceof File) || !profilePhoto.size || profilePhoto.type !== 'image/png' || profilePhoto.size > 3 * 1024 * 1024) {
+      setFeedback('Choose a photo, adjust the circular crop, and add it to your profile before creating your account.', 'error')
       return
     }
-    try { await createImageBitmap(profilePhoto) } catch { setFeedback('That photo could not be opened. Choose a valid JPG or PNG image.', 'error'); return }
+    try { const bitmap = await createImageBitmap(profilePhoto); bitmap.close() } catch { setFeedback('That photo could not be opened. Choose a valid JPG or PNG image.', 'error'); return }
     if (password !== confirmPassword) {
       setFeedback('Password and confirm password must match.', 'error')
       return
@@ -320,10 +322,8 @@ function App() {
     }
   }
 
-  const handlePendingPhoto = async (event) => {
-    const input = event.currentTarget
-    const file = input.files?.[0]
-    if (!file) return
+  const handlePendingPhoto = async (file) => {
+    if (!(file instanceof File)) return
     if (!['image/jpeg','image/png'].includes(file.type) || file.size > 3 * 1024 * 1024) { setFeedback('Choose a valid JPG or PNG photo up to 3 MB.', 'error'); return }
     try { const bitmap = await createImageBitmap(file); bitmap.close() } catch { setFeedback('That photo could not be opened. Choose another JPG or PNG.', 'error'); return }
     setSubmitting(true); setFeedback('Saving your profile photo…')
@@ -339,7 +339,7 @@ function App() {
       if (saveError) throw saveError
       setResidentPhotoReady(true); setFeedback('Profile photo saved. Your account is still waiting for admin approval.')
     } catch (error) { setFeedback(error.message || 'The profile photo could not be saved.', 'error') }
-    finally { setSubmitting(false); input.value = '' }
+    finally { setSubmitting(false) }
   }
 
   const navigateResident = (route) => {
@@ -359,7 +359,7 @@ function App() {
   if (registrationComplete) {
     return (
       <main className="portal signup-page">
-        <header className="portal-header"><a className="brand" href="/"><BrandMark /> Barangay Portal</a></header>
+        <header className="portal-header"><ResidentBrand /></header>
         <section className="signup-success" role="status">
           <span className="success-icon" aria-hidden="true">✓</span>
           <p className="eyebrow">Registration received</p>
@@ -376,15 +376,14 @@ function App() {
     return (
       <main className="portal signup-page">
         <header className="portal-header">
-          <a className="brand" href="/"><BrandMark /> Barangay Portal</a>
-          <button className="text-button" type="button" onClick={() => { setAuthView('login'); setFeedback('') }}>Log in</button>
+          <ResidentBrand />
+          <button className="text-button" type="button" onClick={() => { setAuthView('login'); setFeedback('') }}><span aria-hidden="true">←</span> Go back</button>
         </header>
 
         <section className="signup-intro">
-          <BrandMark />
-          <p className="eyebrow">Barangay Management System</p>
+          <p className="eyebrow">Pasonanca - Barangay Management System</p>
           <h1>Create Your Account</h1>
-          <p>Register to access your barangay services online.</p>
+          <p>Register to access Pasonanca resident services online.</p>
         </section>
 
         <form className="signup-form-card" onSubmit={handleSignUp}>
@@ -406,10 +405,10 @@ function App() {
               <label className="form-field">Date of Birth <span className="required-mark" aria-hidden="true">*</span>
                 <input name="date_of_birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required />
               </label>
-              <label className="form-field">Profile Photo <span className="required-mark" aria-hidden="true">*</span>
-                <input name="profile_photo" type="file" accept="image/jpeg,image/png" required />
-                <span className="field-hint">Upload a clear JPG or PNG photo, up to 3 MB. The image is checked before registration.</span>
-              </label>
+              <div className="form-field"><span>Profile Photo <span className="required-mark" aria-hidden="true">*</span></span>
+                <ProfilePhotoPicker onChange={setCroppedProfilePhoto} disabled={submitting} />
+                <span className="field-hint">Choose a JPG or PNG up to 3 MB. Preview and adjust it in the circular frame before continuing.</span>
+              </div>
             </div>
           </section>
 
@@ -462,14 +461,14 @@ function App() {
           </button>
           <p className="form-login-prompt">Already have an account? <button type="button" onClick={() => { setAuthView('login'); setFeedback('') }}>Log in</button></p>
         </form>
-        <footer className="portal-footer">Your information is submitted to the barangay for account verification.</footer>
+        <footer className="portal-footer">Your information is submitted to Pasonanca for account verification.</footer>
       </main>
     )
   }
 
   const roleLabel = profile?.role === 'resident' ? 'Resident' : profile?.role === 'official' ? 'Official' : profile?.role === 'admin' ? 'Administrator' : 'Account'
 
-  if (session && profile?.role === 'resident' && residentStatus !== 'Verified') return <main className="portal signup-page"><header className="portal-header"><a className="brand" href="/"><BrandMark /> Barangay Portal</a><button className="text-button" type="button" onClick={handleSignOut}>Sign out</button></header><section className="signup-success account-status-card" role="status"><span className="success-icon" aria-hidden="true">…</span><p className="eyebrow">Account review</p><h1>{residentStatus === 'Rejected' ? 'Registration needs attention' : 'Please wait for admin approval'}</h1><p>{residentStatus === 'Rejected' ? 'Your registration could not be approved. Please contact the barangay office for assistance.' : 'Your registration has been received. Barangay staff will review the information you submitted. Resident services will be available once your account is approved.'}</p><p className="muted small">Status: {residentStatus || 'Pending Verification'}</p>{!residentPhotoReady && <div className="auth-card"><label>Complete your profile photo<input type="file" accept="image/jpeg,image/png" onChange={handlePendingPhoto} disabled={submitting}/></label><p className="muted small">JPG or PNG, up to 3 MB. This is needed for the admin review.</p></div>}{message && <p className={`feedback ${messageType}`} role="status">{message}</p>}</section></main>
+  if (session && profile?.role === 'resident' && residentStatus !== 'Verified') return <main className="portal signup-page"><header className="portal-header"><ResidentBrand /><button className="text-button" type="button" onClick={handleSignOut}>Sign out</button></header><section className="signup-success account-status-card" role="status"><span className="success-icon" aria-hidden="true">…</span><p className="eyebrow">Account review</p><h1>{residentStatus === 'Rejected' ? 'Registration needs attention' : 'Please wait for admin approval'}</h1><p>{residentStatus === 'Rejected' ? 'Your registration could not be approved. Please contact the Pasonanca barangay office for assistance.' : 'Your registration has been received. Pasonanca barangay staff will review the information you submitted. Resident services will be available once your account is approved.'}</p><p className="muted small">Status: {residentStatus || 'Pending Verification'}</p>{!residentPhotoReady && <div className="auth-card"><label>Complete your profile photo</label><ProfilePhotoPicker onChange={handlePendingPhoto} disabled={submitting}/><p className="muted small">Choose a JPG or PNG up to 3 MB, adjust the circular crop, then save it for admin review.</p></div>}{message && <p className={`feedback ${messageType}`} role="status">{message}</p>}</section></main>
 
   if (session && profile?.role === 'resident' && portalModule === 'profile') return <ResidentProfile session={session} onBack={() => setPortalModule('home')} onNavigate={navigateResident} onSignOut={handleSignOut} />
   if (session && ['staff','admin'].includes(profile?.role) && portalModule === 'resident-review') return <ResidentReview session={session} onBack={() => setPortalModule('complaints')} />
@@ -482,15 +481,15 @@ function App() {
   return (
     <main className="portal">
       <header className="portal-header">
-        <a className="brand" href="/"><BrandMark /> Barangay Portal</a>
-        <a className="text-button" href="/announcements">Barangay announcements</a>
+        <ResidentBrand />
+        <a className="text-button" href="/announcements">Announcements</a>
         {session && <button className="text-button" type="button" onClick={handleSignOut}>Sign out</button>}
       </header>
 
       <section className="welcome">
         <div>
           <p className="eyebrow">Community information and services</p>
-          <h1>Welcome to your barangay</h1>
+          <h1>Welcome to Pasonanca Portal</h1>
           <p>Read the latest notices and sign in to your account with your email and password.</p>
         </div>
 
@@ -505,7 +504,7 @@ function App() {
         ) : profile?.role === 'admin' ? (
           <section className="auth-card">
             <h2>Administrator account</h2>
-            <p>Use the admin portal to manage barangay records.</p>
+            <p>Use the Pasonanca admin portal to manage resident records.</p>
             {adminAppUrl && <a className="button-link" href={adminAppUrl}>Open admin portal</a>}
           </section>
         ) : profile?.role === 'resident' && residentStatus !== 'Verified' ? (
@@ -513,8 +512,8 @@ function App() {
             <span className="status-icon" aria-hidden="true">…</span>
             <h2>{residentStatus === 'Rejected' ? 'Account needs attention' : 'Account pending verification'}</h2>
             <p>{residentStatus === 'Rejected'
-              ? 'Barangay staff could not verify this registration. Please contact your barangay office for help.'
-              : 'Your account has been registered successfully. Please wait for barangay staff to verify your account.'}</p>
+              ? 'Pasonanca barangay staff could not verify this registration. Please contact the Pasonanca barangay office for help.'
+              : 'Your account has been registered successfully. Please wait for Pasonanca barangay staff to verify your account.'}</p>
             <p className="muted small">Status: {residentStatus || 'Pending Verification'}</p>
           </section>
         ) : profile ? (
@@ -562,7 +561,7 @@ function App() {
           </div>
         ) : <p className="muted">No announcements are available right now.</p>}
       </section>
-      <footer className="portal-footer">For account help, contact your barangay office.</footer>
+      <footer className="portal-footer">For account help, contact the Pasonanca barangay office.</footer>
     </main>
   )
 }

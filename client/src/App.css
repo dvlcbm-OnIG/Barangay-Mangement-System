@@ -36,11 +36,14 @@
 .setup-message code { padding: 2px 5px; border-radius: 4px; background: rgb(237, 239, 243); }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; }
-.brand-mark { display: inline-grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border: 2px solid rgb(48, 69, 110); border-radius: 50%; background: rgb(233, 236, 241); color: rgb(36, 53, 87); font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.brand-copy { display: grid; min-width: 0; gap: 3px; font-size: clamp(12px, 1.5vw, 15px); letter-spacing: -.02em; line-height: 1.2; }
+.brand-copy strong { font-weight: 780; }
+.brand-copy small { color: #778477; font-size: 11px; font-weight: 600; letter-spacing: 0; }
+
 .signup-page { max-width: 920px; padding-bottom: 40px; }
 .signup-page .portal-header { margin-bottom: 26px; }
 .signup-intro { max-width: 660px; margin: 0 auto 28px; text-align: center; }
-.signup-intro .brand-mark { width: 64px; height: 64px; margin-bottom: 17px; border-width: 3px; font-size: 15px; }
+
 .signup-intro .eyebrow { margin-bottom: 8px; }
 .signup-intro h1 { margin: 0 0 10px; color: rgb(25, 36, 58); font-size: clamp(32px, 5vw, 42px); letter-spacing: -.045em; }
 .signup-intro > p:last-child { margin: 0; color: #53645d; font-size: 16px; }
@@ -87,7 +90,7 @@
 .resident-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 30; display: flex; width: 248px; flex-direction: column; padding: 26px 17px 18px; border-right: 1px solid rgb(232, 234, 238); background: #fff; }
 .resident-sidebar .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px 22px; color: rgb(34, 42, 58); font-size: 15px; font-weight: 780; text-decoration: none; }
 .resident-sidebar .brand > span:last-child { display: grid; gap: 3px; }.resident-sidebar .brand small { color: #89978f; font-size: 11px; font-weight: 500; }
-.brand-mark { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: rgb(28, 50, 95); color: white; box-shadow: 0 5px 12px rgba(28, 50, 95, 0.16862745098039217); }.brand-mark span { font-size: 12px; font-weight: 850; letter-spacing: -.05em; }
+
 .sidebar-community { display: flex; align-items: center; gap: 8px; margin: 0 7px 23px; padding: 11px 10px; border: 1px solid #eef2ee; border-radius: 9px; background: rgb(250, 251, 252); color: #849188; font-size: 10px; }
 .community-dot,.welcome-live-dot { width: 7px; height: 7px; border-radius: 50%; background: rgb(103, 121, 158); box-shadow: 0 0 0 3px rgb(233, 236, 242); }
 .nav-label { margin: 0 10px 9px; color: #a0aaa3; font-size: 9px; font-weight: 800; letter-spacing: .12em; }

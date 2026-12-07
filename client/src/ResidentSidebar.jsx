@@ -48,9 +48,10 @@ export default function ResidentSidebar({ activePage = 'home', mobileNavOpen, se
   return <>
     <button className={`nav-scrim ${mobileNavOpen ? 'visible' : ''}`} onClick={() => setMobileNavOpen(false)} aria-label="Close navigation" />
     <aside className={`resident-sidebar resident-nav-rail ${mobileNavOpen ? 'sidebar-open' : ''}`}>
+      <a className="brand" href="#home" aria-label="Pasonanca - Barangay Management System, Resident Portal" onClick={(event) => navigate(event, 'home')}><span>Pasonanca<small>Resident Portal</small></span></a>
       <p className="nav-label">YOUR SPACE</p>
       <nav aria-label="Resident portal navigation">{navItems.map(([icon, label, route]) => <a key={label} className={`resident-nav-link ${activePage === route ? 'active' : ''}`} href={`#${route}`} aria-current={activePage === route ? 'page' : undefined} onClick={(event) => navigate(event, route)}><Icon name={icon}/><span>{label}</span>{label === 'Notifications' && displayedUnreadCount > 0 && <i className="notification-nav-count">{displayedUnreadCount}</i>}</a>)}</nav>
-      <div className="sidebar-help"><span className="help-icon"><Icon name="message" size={17}/></span><strong>Need a hand?</strong><span>Our barangay team is here to help.</span><button onClick={() => onNavigate?.('support')}>Contact support <Icon name="arrow" size={14}/></button></div>
+      <div className="sidebar-help"><span className="help-icon"><Icon name="message" size={17}/></span><strong>Need a hand?</strong><span>Pasonanca barangay staff are here to help.</span><button onClick={() => onNavigate?.('support')}>Contact support <Icon name="arrow" size={14}/></button></div>
       <button className="resident-nav-link logout-link" onClick={onSignOut}><Icon name="logout"/><span>Sign out</span></button>
     </aside>
   </>

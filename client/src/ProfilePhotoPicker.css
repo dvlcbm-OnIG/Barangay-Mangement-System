@@ -1,0 +1,12 @@
+.profile-photo-picker { display: grid; gap: 10px; min-width: 0; }
+.profile-photo-picker > input[type="file"] { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #ccd0d7; border-radius: 9px; background: #fff; color: #303746; font-size: 12px; }
+.profile-photo-editor { display: grid; justify-items: center; gap: 10px; padding: 16px; border: 1px solid #e2e6ee; border-radius: 12px; background: #fbfcfe; text-align: center; }
+.profile-photo-editor > p { margin: 0; color: #617067; font-size: 12px; line-height: 1.5; }
+.profile-photo-crop-preview { width: min(100%, 240px); height: auto; aspect-ratio: 1; border-radius: 50%; background: #e8edf4; cursor: grab; touch-action: none; }
+.profile-photo-crop-preview:active { cursor: grabbing; }
+.profile-photo-zoom { display: flex; width: min(100%, 320px); align-items: center; gap: 12px; color: #42516a; font-size: 12px; font-weight: 650; }
+.profile-photo-zoom input { flex: 1; min-width: 0; accent-color: #315eea; }
+.profile-photo-zoom input[type="range"] { height: 24px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.profile-photo-ready { display: flex; align-items: center; gap: 10px; color: #31513f; font-size: 12px; font-weight: 650; }
+.profile-photo-ready img { width: 54px; height: 54px; border: 2px solid #dce5df; border-radius: 50%; object-fit: cover; }
+.profile-photo-error { margin: 0; color: #aa3434; font-size: 12px; line-height: 1.45; }
