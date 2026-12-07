@@ -20,6 +20,20 @@
   box-sizing: border-box;
 }
 
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+}
+
+img,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
 html {
   min-width: 0;
   min-height: 100%;
@@ -101,6 +115,28 @@ textarea:focus-visible {
   max-width: 1560px;
   margin-inline: auto;
   padding: clamp(16px, 2.5vw, 28px);
+}
+
+.container,
+.panel,
+.card,
+.status-bar,
+.account-panel,
+form,
+label {
+  min-width: 0;
+}
+
+.table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.account-panel form {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 nav {
@@ -519,7 +555,7 @@ dialog button.secondary:hover:not(:disabled) {
   }
 
   nav a {
-    min-height: 42px;
+    min-height: 44px;
   }
 
   .panel {

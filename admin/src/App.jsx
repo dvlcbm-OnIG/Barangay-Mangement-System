@@ -30,7 +30,7 @@ const navSets = {
   appointments: ['dashboard','residents','requests','complaints','announcements','appointments'],
   assistance: ['dashboard','requests','complaints','appointments','assistance'],
 }
-const labels = { dashboard:'Dashboard', residents:'Residents', requests:'Document Requests', complaints:'Complaints', assistance:'Requests & Assistance', officials:'Officials', announcements:'Announcements', appointments:'Appointments', accounts:'Accounts' }
+const labels = { dashboard:'Dashboard', residents:'Resident Approvals', requests:'Document Requests', complaints:'Complaints', assistance:'Requests & Assistance', officials:'Officials', announcements:'Announcements', appointments:'Appointments', accounts:'Accounts' }
 
 function useStaffAccess(allowed = ['admin'], signOutOnDenied = true) {
   const roleList = allowed.join('|')
@@ -110,14 +110,16 @@ function Message({ children, error = false, id = 'message' }) {
 function Dashboard() {
   const access = useStaffAccess()
   const [stats, setStats] = useState({ total_residents: 0, pending_requests: 0, total_officials: 0, total_announcements: 0 })
+  const [pendingAccounts, setPendingAccounts] = useState(0)
   useEffect(() => { if (!access.ready) return; void supabase.rpc('get_admin_dashboard_summary').then(({ data, error }) => {
     if (error) { setStats({ total_residents:'--', pending_requests:'--', total_officials:'--', total_announcements:'--' }); console.error(error); return }
     const values = Array.isArray(data) ? data[0] || {} : data || {}
     setStats({ total_residents: values.total_residents ?? 0, pending_requests: values.pending_requests ?? 0, total_officials: values.total_officials ?? 0, total_announcements: values.total_announcements ?? 0 })
   }) }, [access.ready])
+  useEffect(() => { if (!access.ready) return; void supabase.from('residents').select('id', { count:'exact', head:true }).eq('account_status','Pending Verification').then(({ count, error }) => { if (!error) setPendingAccounts(count || 0) }) }, [access.ready])
   return <Shell page="dashboard" title="Barangay Management Dashboard"><h1>Barangay Management Dashboard</h1><div className="summary-grid">
     {[['Total Residents',stats.total_residents,'Active resident records'],['Pending Requests',stats.pending_requests,'Awaiting action'],['Officials',stats.total_officials,'Barangay leadership roster'],['Announcements',stats.total_announcements,'Published notices']].map(([label,value,sub]) => <div className="card" key={label}><div className="label">{label}</div><div className="value">{value}</div><div className="subtext">{sub}</div></div>)}
-  </div><div className="status-bar"><h2>System Overview</h2><ul><li>Resident management tracks personal information, contact details, and addresses.</li><li>Document requests can be monitored and updated from Pending to Processing or Completed.</li><li>Barangay officials and announcements are managed centrally for quick access.</li></ul></div></Shell>
+  </div><section className="status-bar"><h2>Resident account approvals <span className="value">{pendingAccounts}</span></h2><p>{pendingAccounts ? 'Registration requests are waiting for review.' : 'No resident registrations are waiting for review.'}</p><a className="button-link" href="/showResidents.html">Open resident approvals</a></section><div className="status-bar"><h2>System Overview</h2><ul><li>Resident registrations submitted by clients are reviewed before portal access is enabled.</li><li>Document requests can be monitored and updated from Pending to Processing or Completed.</li><li>Barangay officials and announcements are managed centrally for quick access.</li></ul></div></Shell>
 }
 
 function Login() {
@@ -159,10 +161,10 @@ function Login() {
 }
 
 const definitions = {
-  residents: { endpoint:'/resident', name:'residents', title:'Resident Records', formId:'resident-form', paginated:true, fields:[
+  residents: { endpoint:'/resident', name:'residents', title:'Resident Account Requests', formId:'resident-form', paginated:true, fields:[
     {name:'resident_id',label:'Resident ID',type:'text',editable:false},{name:'full_name',label:'Full Name',type:'text',required:true},{name:'birth_date',label:'Birth Date',type:'date'},
-    {name:'sex',label:'Sex',type:'select',required:true,options:['Male','Female','Other']},{name:'address',label:'Address',type:'text',required:true},{name:'contact_number',label:'Contact Number',type:'tel'},
-    {name:'email',label:'Email',type:'email',editable:false},{name:'civil_status',label:'Civil Status',type:'select',options:['Single','Married','Widowed','Separated']},{name:'account_status',label:'Account Status',type:'select',required:true,options:['Pending Verification','Verified','Rejected']},
+    {name:'barangay',label:'Barangay',type:'text'},{name:'contact_number',label:'Contact',type:'tel'},
+    {name:'email',label:'Email',type:'email',editable:false},{name:'account_status',label:'Account Status',type:'select',required:true,options:['Pending Verification','Verified','Rejected']},
   ] },
   requests: { endpoint:'/document-request', name:'requests', title:'Document Requests', formId:'request-form', fields:[
     {name:'resident_id',label:'Resident',type:'resident',required:true},{name:'document_type',label:'Document Type',type:'text',required:true},{name:'date_requested',label:'Date Requested',type:'date'},{name:'status',label:'Status',type:'select',required:true,options:['Pending','Processing','Completed']},
@@ -204,6 +206,7 @@ function DataTablePage({ kind }) {
   const [records, setRecords] = useState([]); const [residents, setResidents] = useState([]); const [message, setMessage] = useState({ text:'', error:false })
   const [busy, setBusy] = useState(false); const [editId, setEditId] = useState(null); const [editValues, setEditValues] = useState({}); const [query, setQuery] = useState(''); const [page, setPage] = useState(1); const [lastPage, setLastPage] = useState(1); const [removeId, setRemoveId] = useState(null); const [receipt, setReceipt] = useState(null)
   const [formKey, setFormKey] = useState(0)
+  const [residentFilter, setResidentFilter] = useState('Pending Verification')
 
   const loadResidents = useCallback(async () => {
     const all = []; let pageNumber = 1; let totalPages
@@ -212,17 +215,17 @@ function DataTablePage({ kind }) {
   }, [])
   const loadRecords = useCallback(async (nextPage = 1, search = '') => {
     const url = new URL(def.endpoint, window.location.origin)
-    if (def.paginated) { url.searchParams.set('page', nextPage); url.searchParams.set('limit','10'); url.searchParams.set('search',search) }
+    if (def.paginated) { url.searchParams.set('page', nextPage); url.searchParams.set('limit','10'); url.searchParams.set('search',search); if(kind==='residents' && residentFilter!=='All') url.searchParams.set('account_status',residentFilter) }
     const result = await parseResponse(await supabaseFetch(url))
     setRecords(def.paginated ? result.data || [] : result)
     if (def.paginated) setLastPage(Math.max(1, result.totalPages || 1))
-  }, [def.endpoint, def.paginated])
+  }, [def.endpoint, def.paginated, kind, residentFilter])
   useEffect(() => {
     document.title = def.title
     if (!access.ready) return
     void Promise.all([kind === 'requests' || kind === 'complaints' ? loadResidents() : Promise.resolve(), loadRecords(1,'')]).catch((error) => setMessage({ text:error.message, error:true }))
   }, [access.ready, kind, def.title, loadResidents, loadRecords])
-  useEffect(() => { if (kind !== 'residents' || !access.ready) return; const timer = setTimeout(() => { setPage(1); void loadRecords(1,query).catch((error) => setMessage({text:error.message,error:true})) }, 1000); return () => clearTimeout(timer) }, [query, access.ready, kind, loadRecords])
+  useEffect(() => { if (kind !== 'residents' || !access.ready) return; const timer = setTimeout(() => { setPage(1); void loadRecords(1,query).catch((error) => setMessage({text:error.message,error:true})) }, 250); return () => clearTimeout(timer) }, [query, residentFilter, access.ready, kind, loadRecords])
 
   const validate = (payload) => {
     for (const field of def.fields) if (field.required && !String(payload[field.name] ?? '').trim()) return `${field.label} is required.`
@@ -253,8 +256,22 @@ function DataTablePage({ kind }) {
     try { await parseResponse(await supabaseFetch(`${def.endpoint}/${encodeURIComponent(removeId)}`,{method:'DELETE'})); setRemoveId(null); setMessage({text:'Record deleted successfully.',error:false}); await loadRecords(page,query) }
     catch (error) { setMessage({text:error.message,error:true}) } finally { setBusy(false) }
   }
+  const reviewAccount = async (record, account_status) => {
+    setBusy(true)
+    try {
+      await parseResponse(await supabaseFetch(`${def.endpoint}/${encodeURIComponent(record.id)}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ account_status }) }))
+      setMessage({text: account_status === 'Verified' ? `${record.full_name} approved. They can now access the resident portal.` : `${record.full_name} registration rejected.`, error:false})
+      await loadRecords(page, query)
+    } catch (error) { setMessage({text:error.message || 'Account status could not be updated.',error:true}) }
+    finally { setBusy(false) }
+  }
+  const viewResidentPhoto = async (record) => {
+    const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(record.profile_photo_path, 300)
+    if (error) setMessage({text:error.message || 'Profile photo could not be opened.',error:true})
+    else window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
   if (!access.ready) return null
-  const bodyHeaders = kind === 'residents' ? ['Resident ID','Full Name','Birth Date','Sex','Address','Contact','Email','Civil Status','Account Status','Action'] : kind === 'requests' ? ['ID','Resident','Document','Date Requested','Status','Action'] : kind === 'complaints' ? ['ID','Complainant','Type','Subject','Status','Priority','Action'] : kind === 'officials' ? ['ID','Name','Position','Term','Contact','Action'] : ['ID','Title','Content','Date','Action']
+  const bodyHeaders = kind === 'residents' ? ['Resident ID','Full Name','Birth Date','Barangay','Contact','Email','Account Status','Action'] : kind === 'requests' ? ['ID','Resident','Document','Date Requested','Status','Action'] : kind === 'complaints' ? ['ID','Complainant','Type','Subject','Status','Priority','Action'] : kind === 'officials' ? ['ID','Name','Position','Term','Contact','Action'] : ['ID','Title','Content','Date','Action']
   const renderValue = (record, field) => {
     if (field.name === 'resident_id' && (kind === 'requests' || kind === 'complaints')) return record.resident_name || record.resident_id || 'Unknown'
     if (field.type === 'date') return dateLabel(record[field.name])
@@ -263,9 +280,7 @@ function DataTablePage({ kind }) {
   }
   return <>
     <div className="container"><AuthNav page={kind} />
-      {kind === 'residents' && <><section className="panel"><h1>Resident Records</h1><form id="resident-form" key={formKey} onSubmit={submit}>
-        <label>Full Name<input name="full_name" required /></label><label>Birth Date<input type="date" name="birth_date" /></label><label>Sex<select name="sex" required defaultValue=""><option value="">Select sex</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option></select></label><label>Address<input name="address" required /></label><label>Contact Number<input type="tel" name="contact_number" maxLength="20" /></label><label>Civil Status<select name="civil_status" defaultValue=""><option value="">Select status</option><option>Single</option><option>Married</option><option>Widowed</option><option>Separated</option></select></label><label>Account Status<select name="account_status" required defaultValue="Verified"><option>Verified</option><option>Pending Verification</option><option>Rejected</option></select></label><div style={{display:'flex',alignItems:'end'}}><button type="submit" id="submit-button" disabled={busy}>Add Resident</button></div>
-      </form><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Resident Directory</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search residents..." value={query} onChange={(event)=>setQuery(event.target.value)} /></div><Table /><div className="pagination"><button type="button" id="prev-page" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query).catch((error)=>setMessage({text:error.message,error:true}))}}>Previous</button><span id="page-indicator">Page {page} of {lastPage}</span><button type="button" id="next-page" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query).catch((error)=>setMessage({text:error.message,error:true}))}}>Next</button></div></section></>}
+      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row">{[['Pending Verification','Pending requests'],['Verified','Approved'],['Rejected','Rejected'],['All','All accounts']].map(([value,label])=><button type="button" key={value} className={residentFilter===value?'':'secondary'} onClick={()=>setResidentFilter(value)}>{label}</button>)}</div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='All'?'All resident accounts':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div><Table /><div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
       {kind === 'requests' && <><section className="panel"><h1>Document Requests</h1><form id="request-form" key={formKey} onSubmit={submit}><label>Resident<select id="resident_id" name="resident_id" required defaultValue=""><option value="">Select resident</option>{residents.map((resident)=><option value={resident.id} key={resident.id}>{resident.full_name} ({resident.resident_id || resident.id})</option>)}</select></label><label>Document Type<input name="document_type" placeholder="Barangay Clearance" required /></label><label>Date Requested<input type="date" name="date_requested" /></label><label>Status<select name="status" defaultValue="Pending"><option>Pending</option><option>Processing</option><option>Completed</option></select></label><div style={{display:'flex',alignItems:'end'}}><button type="submit" disabled={busy}>Add Request</button></div></form><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Request List</h2><Table /></section></>}
       {kind === 'complaints' && <><section className="panel"><h1>Complaint Submission</h1><form id="complaint-form" key={formKey} onSubmit={submit}><label>Resident (optional)<select name="resident_id" defaultValue=""><option value="">Not a resident</option>{residents.map((resident)=><option value={resident.id} key={resident.id}>{resident.full_name} ({resident.resident_id || resident.id})</option>)}</select></label><label>Complainant Name<input name="complainant_name" required /></label><label>Contact Number<input type="tel" name="complainant_contact" maxLength="20" /></label><label>Complaint Type<select name="complaint_type" required defaultValue=""><option value="">Select type</option>{['Noise','Public Safety','Infrastructure','Sanitation','Other'].map((value)=><option key={value}>{value}</option>)}</select></label><label>Priority<select name="priority" defaultValue="Medium">{['Low','Medium','High','Urgent'].map((value)=><option key={value}>{value}</option>)}</select></label><label>Subject<input name="subject" required /></label><div style={{gridColumn:'1/-1'}}><label>Details<textarea name="description" required /></label></div><div style={{display:'flex',alignItems:'end'}}><button type="submit" disabled={busy}>Submit Complaint</button></div></form><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Complaints Queue</h2><Table /></section><section className={`receipt-box ${receipt ? 'printable' : ''}`} id="complaint-receipt" aria-live="polite"><div className="no-print" style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',marginBottom:16}}><h3>Complaint Receipt</h3><button type="button" className="secondary" id="print-receipt" onClick={()=>window.print()}>Print Receipt</button></div>{receipt && <div id="receipt-content">{[['Complaint ID',receipt.complaint_id || String(receipt.id)],['Complainant',receipt.complainant_name],['Contact',receipt.complainant_contact],['Type',receipt.complaint_type],['Subject',receipt.subject],['Status',receipt.status],['Priority',receipt.priority],['Submitted',new Date(receipt.created_at).toLocaleString()]].map(([key,value])=><p key={key}><strong>{key}: </strong>{value || 'Not provided'}</p>)}<div><strong>Details:</strong><br />{String(receipt.description || '').split('\n').map((line,index)=><span key={index}>{index > 0 && <br />}{line}</span>)}</div></div>}</section></>}
       {(kind === 'officials' || kind === 'announcements') && <><section className="panel"><h1>{kind === 'officials' ? 'Barangay Officials' : 'Announcements'}</h1><form id={def.formId} key={formKey} onSubmit={submit}>
@@ -276,7 +291,7 @@ function DataTablePage({ kind }) {
   </>
 
   function Table() {
-    return <div className="table-scroll" role="region" aria-label="Scrollable management table" tabIndex="0"><table><thead><tr>{bodyHeaders.map((heading)=><th key={heading}>{heading}</th>)}</tr></thead><tbody>{records.length ? records.map((record)=><tr key={record.id}>{(kind === 'requests' || kind === 'complaints') && <td data-label="ID">{record.id}</td>}{def.fields.map((field)=><td key={field.name} data-label={field.label}>{editId === record.id && field.editable !== false ? <Field field={field} value={editValues[field.name]} residents={residents} onChange={(value)=>setEditValues((current)=>({...current,[field.name]:value}))} editing /> : renderValue(record,field)}</td>)}<td data-label="Actions" data-actions="true"><div className="actions">{editId === record.id ? <><button type="button" onClick={()=>void saveEdit(record)} disabled={busy}>Save</button><button type="button" className="secondary" onClick={()=>{setEditId(null);setMessage({text:'Changes discarded.',error:false})}}>Cancel</button></> : <><button type="button" data-edit-id={record.id} onClick={()=>{setEditId(record.id);setEditValues(Object.fromEntries(def.fields.map((field)=>[field.name,record[field.name] ?? ''])))}}>Edit</button><button type="button" className="danger" data-delete-id={record.id} onClick={()=>setRemoveId(record.id)}>Delete</button></>}</div></td></tr>) : <EmptyRow columns={bodyHeaders.length} />}</tbody></table></div>
+    return <div className="table-scroll" role="region" aria-label="Scrollable management table" tabIndex="0"><table><thead><tr>{bodyHeaders.map((heading)=><th key={heading}>{heading}</th>)}</tr></thead><tbody>{records.length ? records.map((record)=><tr key={record.id}>{(kind === 'requests' || kind === 'complaints') && <td data-label="ID">{record.id}</td>}{def.fields.map((field)=><td key={field.name} data-label={field.label}>{editId === record.id && field.editable !== false ? <Field field={field} value={editValues[field.name]} residents={residents} onChange={(value)=>setEditValues((current)=>({...current,[field.name]:value}))} editing /> : field.name==='account_status' && kind==='residents' ? <span className={`status-pill ${String(record.account_status).toLowerCase().replace(/\s+/g,'-')}`}>{record.account_status}</span> : renderValue(record,field)}</td>)}<td data-label="Actions" data-actions="true"><div className="actions">{kind==='residents' ? <>{record.profile_photo_path && <button type="button" className="secondary" onClick={()=>void viewResidentPhoto(record)}>View photo</button>}{record.account_status==='Pending Verification' && <><button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button><button type="button" className="danger" onClick={()=>void reviewAccount(record,'Rejected')} disabled={busy}>Reject</button></>}{record.account_status==='Rejected' && <button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button>}</> : editId === record.id ? <><button type="button" onClick={()=>void saveEdit(record)} disabled={busy}>Save</button><button type="button" className="secondary" onClick={()=>{setEditId(null);setMessage({text:'Changes discarded.',error:false})}}>Cancel</button></> : <><button type="button" data-edit-id={record.id} onClick={()=>{setEditId(record.id);setEditValues(Object.fromEntries(def.fields.map((field)=>[field.name,record[field.name] ?? ''])))}}>Edit</button><button type="button" className="danger" data-delete-id={record.id} onClick={()=>setRemoveId(record.id)}>Delete</button></>}</div></td></tr>) : <EmptyRow columns={bodyHeaders.length} />}</tbody></table></div>
   }
 }
 

@@ -41,6 +41,7 @@ export async function supabaseFetch(input, init = {}) {
     const table = resources[resource]
     if (method === 'GET' && !id) return jsonResponse(await listRecords(resource, table, url))
     if (method === 'POST' && !id) {
+      if (resource === 'resident') return jsonResponse({ message: 'Resident accounts must be registered through the client portal.' }, 405)
       const payload = await readPayload(init)
       return jsonResponse(await createRecord(resource, table, payload), 201)
     }
@@ -76,6 +77,8 @@ async function listRecords(resource, table, url) {
       })
       query = query.or(clauses.join(','))
     }
+    const accountStatus = url.searchParams.get('account_status')
+    if (accountStatus && ['Pending Verification', 'Verified', 'Rejected'].includes(accountStatus)) query = query.eq('account_status', accountStatus)
     const page = Math.max(1, Number(url.searchParams.get('page') || 1))
     const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 10)))
     query = query.range((page - 1) * limit, page * limit - 1)

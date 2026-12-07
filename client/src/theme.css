@@ -197,20 +197,33 @@ input, select, textarea {
   .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Keep the sidebar visually fixed while navigation changes the page. */
+/* Keep the sidebar still while navigation changes, and make the current page clear. */
 .resident-nav-rail .resident-nav-link,
-.resident-nav-rail .resident-nav-link.active,
-.resident-nav-rail .resident-nav-link:hover,
-.resident-nav-rail .resident-nav-link.active:hover {
+.resident-nav-rail .resident-nav-link:hover {
   transform: none !important;
   border-color: transparent !important;
+}
+.resident-nav-rail .resident-nav-link:not(.active):not([aria-current="page"]),
+.resident-nav-rail .resident-nav-link:not(.active):not([aria-current="page"]):hover {
   background: transparent !important;
   color: #68786e !important;
   font-weight: 590 !important;
 }
 .resident-nav-rail .resident-nav-link::before { display: none !important; }
-.resident-nav-rail .resident-nav-link > svg,
-.resident-nav-rail .resident-nav-link.active > svg { color: #829188 !important; }
+.resident-nav-rail .resident-nav-link.active,
+.resident-nav-rail .resident-nav-link[aria-current="page"] {
+  background: #eef1f6 !important;
+  color: #2e456f !important;
+  font-weight: 730 !important;
+}
+.resident-nav-rail .resident-nav-link.active::before,
+.resident-nav-rail .resident-nav-link[aria-current="page"]::before {
+  display: block !important;
+  background: #536c9d !important;
+}
+.resident-nav-rail .resident-nav-link > svg { color: #829188 !important; }
+.resident-nav-rail .resident-nav-link.active > svg,
+.resident-nav-rail .resident-nav-link[aria-current="page"] > svg { color: #3c5789 !important; }
 
 /* Match the same compact "Your Space" rail on every resident screen. */
 .resident-sidebar.resident-nav-rail {
@@ -278,7 +291,74 @@ input, select, textarea {
   .resident-nav-rail.sidebar-open { transform: translateX(0) !important; }
   .resident-nav-rail nav { display: grid !important; overflow: auto; }
   .resident-nav-rail ~ .resident-main { margin-left: 0 !important; }
-  .mobile-menu-button { display: grid !important; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; }
+  .mobile-menu-button { display: grid !important; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; }
+  .notification-trigger, .mobile-nav-toggle { min-width: 44px; min-height: 44px; }
   .nav-scrim { position: fixed; inset: 0; z-index: 45; display: block; visibility: hidden; border: 0; background: rgba(24, 29, 38, .44); opacity: 0; }
   .nav-scrim.visible { visibility: visible; opacity: 1; }
+}
+
+/* Shared small-screen safeguards for all resident pages. */
+.resident-shell, .resident-main, .resident-content, .profile-page, .reports-content,
+.services-content, .feedback-content, .notification-content, .tx-content, .ann-main,
+.portal, .signup-page, .appointment-page, .assistance-page {
+  min-width: 0;
+  max-width: 100%;
+}
+.resident-main :where(img, video, canvas, iframe) { max-width: 100%; }
+.resident-main :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+.resident-main :where(.profile-details dd, .review-details dd, .tx-facts dd,
+  .tx-reference, .appointment-reference, .uploaded-file strong,
+  .document-description, .notification-message, .ann-article-content) {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .application-modal { max-height: calc(100dvh - 16px); }
+  .modal-backdrop { max-height: 100dvh; overflow-y: auto; }
+}
+
+@media (max-width: 1023px) {
+  .signup-page .form-field input,
+  .signup-page .form-field select,
+  .signup-page .form-field textarea,
+  .signup-page .show-password,
+  .signup-page .text-button,
+  .signup-page .form-login-prompt button,
+  .announcements-topbar a,
+  .announcements-topbar button,
+  .ann-search input,
+  .archive-toggle,
+  .category-scroller button,
+  .view-toggle button,
+  .calendar-month button,
+  .calendar-grid button,
+  .tile-content h3 button,
+  .event-row-copy button,
+  .calendar-day-events > button,
+  .ann-event-callout button,
+  .ann-empty button,
+  .ann-footer a,
+  .ann-footer button {
+    min-height: 44px;
+  }
+
+  .signup-page .text-button { min-width: 44px; }
+  .signup-page .form-login-prompt button { min-width: 44px; }
+  .signup-page .terms-check { min-height: 44px; padding-block: 10px; }
+  .calendar-month button { min-width: 44px; }
+  .view-toggle button { min-width: 44px; }
+}
+
+@media (max-width: 760px) {
+  .signup-page .form-field input,
+  .signup-page .form-field select,
+  .signup-page .form-field textarea { font-size: 16px; }
+  .signup-page .password-input-wrap .show-password { min-width: 44px; }
+  .signup-page .form-login-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
 }

@@ -4,6 +4,7 @@ const navItems = [
   ['home', 'Home', 'home'],
   ['file', 'Request Documents', 'documents'],
   ['file', 'My Requests', 'transactions'],
+  ['bell', 'Notifications', 'notifications'],
   ['message', 'Report a Concern', 'complaints'],
   ['user', 'My Profile', 'profile'],
 ]

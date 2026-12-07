@@ -25,9 +25,9 @@
 #home .quick-description{ max-width: 300px; margin-top: 6px; color: #53645a; font-size: 14px; line-height: 1.5; }
 #home .quick-cta{ padding-top: 12px; color: #24533c; font-size: 14px; }
 #home .status-grid{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
-#home .status-card{ min-height: 104px; padding: 16px; border-color: #dfe6e1; border-radius: 9px; }
-#home .status-label{ color: #394d40; font-size: 14px; }
-#home .status-card strong{ color: #203629; font-size: 27px; }
+#home .status-card{ grid-template-columns: minmax(0, 1fr) auto; min-height: 104px; padding: 16px; border-color: #dfe6e1; border-radius: 9px; }
+#home .status-label{ min-width: 0; color: #394d40; font-size: 14px; overflow-wrap: normal; }
+#home .status-card strong{ justify-self: end; color: #203629; font-size: 27px; white-space: nowrap; }
 #home .status-card small{ color: #5b6b61; font-size: 12px; }
 #home .request-table-wrap, #home .announcement-list{ border-color: #dfe6e1; border-radius: 10px; }
 #home .request-table th{ padding: 14px; color: #46574c; font-size: 13px; }

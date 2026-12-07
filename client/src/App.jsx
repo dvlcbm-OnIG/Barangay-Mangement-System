@@ -46,6 +46,7 @@ function App() {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [residentStatus, setResidentStatus] = useState(null)
+  const [residentPhotoReady, setResidentPhotoReady] = useState(false)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState('')
@@ -59,6 +60,7 @@ function App() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [registrationComplete, setRegistrationComplete] = useState(false)
+  const [photoNeedsFollowup, setPhotoNeedsFollowup] = useState(false)
 
   const setFeedback = (text, type = '') => {
     setMessage(text)
@@ -78,6 +80,7 @@ function App() {
       setSession(nextSession)
       setProfile(null)
       setResidentStatus(null)
+      setResidentPhotoReady(false)
       if (!nextSession) {
         setAuthLoading(false)
         return
@@ -97,12 +100,12 @@ function App() {
       } else if (data.role === 'resident' && data.resident_id) {
         const { data: resident, error: residentError } = await supabase
           .from('residents')
-          .select('account_status')
+          .select('account_status, profile_photo_path')
           .eq('id', data.resident_id)
           .maybeSingle()
         if (!active) return
         if (residentError) setFeedback(residentError.message, 'error')
-        else setResidentStatus(resident?.account_status || 'Pending Verification')
+        else { setResidentStatus(resident?.account_status || 'Pending Verification'); setResidentPhotoReady(Boolean(resident?.profile_photo_path)) }
       }
       setAuthLoading(false)
     }
@@ -178,6 +181,7 @@ function App() {
     const password = String(formData.get('password') || '')
     const confirmPassword = String(formData.get('confirm_password') || '')
     const normalizedPhone = value('mobile_number').replace(/[\s().-]/g, '')
+    const profilePhoto = formData.get('profile_photo')
 
     if (!/^[A-Za-z0-9._-]{3,32}$/.test(username)) {
       setFeedback('Username must be 3–32 characters using letters, numbers, periods, underscores, or hyphens.', 'error')
@@ -187,6 +191,11 @@ function App() {
       setFeedback('Enter a valid Philippine mobile number, such as 09171234567 or +639171234567.', 'error')
       return
     }
+    if (!(profilePhoto instanceof File) || !profilePhoto.size || !['image/jpeg','image/png'].includes(profilePhoto.type) || profilePhoto.size > 3 * 1024 * 1024) {
+      setFeedback('Upload a valid JPG or PNG profile photo up to 3 MB.', 'error')
+      return
+    }
+    try { await createImageBitmap(profilePhoto) } catch { setFeedback('That photo could not be opened. Choose a valid JPG or PNG image.', 'error'); return }
     if (password !== confirmPassword) {
       setFeedback('Password and confirm password must match.', 'error')
       return
@@ -215,6 +224,7 @@ function App() {
         options: {
           emailRedirectTo: `${window.location.origin}/`,
           data: {
+            registration_source: 'public_resident_registration',
             first_name: value('first_name'),
             middle_name: value('middle_name'),
             last_name: value('last_name'),
@@ -235,7 +245,16 @@ function App() {
         setFeedback('That email may already have an account. Try logging in, or use “Forgot password?” if needed.', 'error')
         return
       }
-      if (data.session) await supabase.auth.signOut()
+      if (data.session) {
+        const { data: linked, error: linkError } = await supabase.from('app_user_profiles').select('resident_id').eq('user_id', data.user.id).single()
+        if (linkError) throw linkError
+        const photoPath = `${linked.resident_id}/${crypto.randomUUID()}-${profilePhoto.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        const { error: uploadError } = await supabase.storage.from('profile-photos').upload(photoPath, profilePhoto, { contentType:profilePhoto.type, upsert:false })
+        if (uploadError) throw uploadError
+        const { error: photoError } = await supabase.rpc('update_my_resident_profile', { p_address:value('house_street_purok'), p_contact_number:normalizedPhone, p_profile_photo_path:photoPath })
+        if (photoError) throw photoError
+        await supabase.auth.signOut()
+      } else setPhotoNeedsFollowup(true)
       setRegistrationComplete(true)
       setAuthView('login')
       setFeedback('')
@@ -301,6 +320,28 @@ function App() {
     }
   }
 
+  const handlePendingPhoto = async (event) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    if (!['image/jpeg','image/png'].includes(file.type) || file.size > 3 * 1024 * 1024) { setFeedback('Choose a valid JPG or PNG photo up to 3 MB.', 'error'); return }
+    try { const bitmap = await createImageBitmap(file); bitmap.close() } catch { setFeedback('That photo could not be opened. Choose another JPG or PNG.', 'error'); return }
+    setSubmitting(true); setFeedback('Saving your profile photo…')
+    try {
+      const { data: linked, error: linkError } = await supabase.from('app_user_profiles').select('resident_id').eq('user_id', session.user.id).single()
+      if (linkError) throw linkError
+      const path = `${linked.resident_id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+      const { error: uploadError } = await supabase.storage.from('profile-photos').upload(path, file, { contentType:file.type, upsert:false })
+      if (uploadError) throw uploadError
+      const { data: resident, error: residentError } = await supabase.from('residents').select('address,contact_number').eq('id', linked.resident_id).single()
+      if (residentError) throw residentError
+      const { error: saveError } = await supabase.rpc('update_my_resident_profile', { p_address:resident.address, p_contact_number:resident.contact_number, p_profile_photo_path:path })
+      if (saveError) throw saveError
+      setResidentPhotoReady(true); setFeedback('Profile photo saved. Your account is still waiting for admin approval.')
+    } catch (error) { setFeedback(error.message || 'The profile photo could not be saved.', 'error') }
+    finally { setSubmitting(false); input.value = '' }
+  }
+
   const navigateResident = (route) => {
     if (route === 'home') { setPortalModule('home'); return }
     const destinations = { documents: 'documents', complaints: 'complaints', transactions: 'transactions', notifications: 'notifications', profile: 'profile' }
@@ -324,6 +365,7 @@ function App() {
           <p className="eyebrow">Registration received</p>
           <h1>Thank you for registering</h1>
           <p>{successMessage}</p>
+          {photoNeedsFollowup && <p className="muted">Your email confirmation is required first. Sign in after confirming to finish setting up your profile photo.</p>}
           <button className="primary-button" type="button" onClick={() => setRegistrationComplete(false)}>Return to log in</button>
         </section>
       </main>
@@ -363,6 +405,10 @@ function App() {
               </label>
               <label className="form-field">Date of Birth <span className="required-mark" aria-hidden="true">*</span>
                 <input name="date_of_birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required />
+              </label>
+              <label className="form-field">Profile Photo <span className="required-mark" aria-hidden="true">*</span>
+                <input name="profile_photo" type="file" accept="image/jpeg,image/png" required />
+                <span className="field-hint">Upload a clear JPG or PNG photo, up to 3 MB. The image is checked before registration.</span>
               </label>
             </div>
           </section>
@@ -422,6 +468,8 @@ function App() {
   }
 
   const roleLabel = profile?.role === 'resident' ? 'Resident' : profile?.role === 'official' ? 'Official' : profile?.role === 'admin' ? 'Administrator' : 'Account'
+
+  if (session && profile?.role === 'resident' && residentStatus !== 'Verified') return <main className="portal signup-page"><header className="portal-header"><a className="brand" href="/"><BrandMark /> Barangay Portal</a><button className="text-button" type="button" onClick={handleSignOut}>Sign out</button></header><section className="signup-success account-status-card" role="status"><span className="success-icon" aria-hidden="true">…</span><p className="eyebrow">Account review</p><h1>{residentStatus === 'Rejected' ? 'Registration needs attention' : 'Please wait for admin approval'}</h1><p>{residentStatus === 'Rejected' ? 'Your registration could not be approved. Please contact the barangay office for assistance.' : 'Your registration has been received. Barangay staff will review the information you submitted. Resident services will be available once your account is approved.'}</p><p className="muted small">Status: {residentStatus || 'Pending Verification'}</p>{!residentPhotoReady && <div className="auth-card"><label>Complete your profile photo<input type="file" accept="image/jpeg,image/png" onChange={handlePendingPhoto} disabled={submitting}/></label><p className="muted small">JPG or PNG, up to 3 MB. This is needed for the admin review.</p></div>}{message && <p className={`feedback ${messageType}`} role="status">{message}</p>}</section></main>
 
   if (session && profile?.role === 'resident' && portalModule === 'profile') return <ResidentProfile session={session} onBack={() => setPortalModule('home')} onNavigate={navigateResident} onSignOut={handleSignOut} />
   if (session && ['staff','admin'].includes(profile?.role) && portalModule === 'resident-review') return <ResidentReview session={session} onBack={() => setPortalModule('complaints')} />
