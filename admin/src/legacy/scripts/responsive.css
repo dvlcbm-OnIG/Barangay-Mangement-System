@@ -119,6 +119,7 @@ textarea:focus-visible {
 
 .container {
   width: min(100%, 1560px);
+  min-width: 0;
   max-width: 1560px;
   margin-inline: auto;
   padding: clamp(16px, 2.5vw, 28px);
@@ -603,10 +604,14 @@ dialog button.secondary:hover:not(:disabled) {
 
   nav {
     border-radius: 12px;
+    min-width: 0;
   }
 
   nav a {
     min-height: 44px;
+    min-width: 0;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   .panel {
@@ -764,8 +769,8 @@ dialog.resident-photo-dialog:not([open]) { display: none; }
 .resident-delete-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
 .resident-delete-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
 .resident-delete-actions button { min-height: 42px; }
-.resident-delete-actions button.secondary { padding: 0 17px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; font-size: 13px; font-weight: 700; box-shadow: none; }
-.resident-delete-actions button.secondary:hover:not(:disabled) { border-color: #94a3b8; background: #f1f5f9; color: #1e293b; }
+.resident-delete-actions button.secondary { padding: 0 17px; border: 1px solid #cbd5e1; border-radius: 8px; background: #e2e8f0; color: #0f172a; font-size: 13px; font-weight: 700; box-shadow: none; }
+.resident-delete-actions button.secondary:hover:not(:disabled) { border-color: #94a3b8; background: #cbd5e1; color: #0f172a; }
 .resident-delete-actions button.danger { padding: 0 18px; border: 1px solid #dc2626; border-radius: 8px; background: #dc2626; color: #fff; font-size: 13px; font-weight: 750; box-shadow: 0 2px 5px rgba(185, 28, 28, .16); }
 .resident-delete-actions button.danger:hover:not(:disabled) { border-color: #b91c1c; background: #b91c1c; }
 .resident-delete-actions button.danger:disabled { border-color: #f3b2b2; background: #f3b2b2; color: #fff; box-shadow: none; }

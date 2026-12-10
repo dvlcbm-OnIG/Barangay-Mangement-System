@@ -81,6 +81,8 @@
         color: #334155;
       }
       .actions { display: flex; gap: 8px; }
+      .actions .request-edit-cancel { background: #e2e8f0; color: #0f172a; }
+      .actions .request-edit-cancel:hover:not(:disabled) { background: #cbd5e1; }
       .danger { background: #dc2626; }
       .status-select {
         min-width: 160px;
