@@ -95,6 +95,8 @@
         font-size: 13px;
         font-weight: 700;
       }
+      .request-filters { display: flex; flex-flow: row wrap; align-items: end; gap: 12px; }
+      .request-status-filter > span { white-space: nowrap; }
       .request-status-filter select {
         appearance: none;
         min-height: 48px;
@@ -139,6 +141,6 @@
       }
       @media (max-width: 640px) {
         .container { padding: 16px; }
-        .request-status-filter { width: 100%; }
+        .request-status-filter { width: min(100%, 340px); }
       }
 
