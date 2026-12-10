@@ -85,6 +85,46 @@
       .status-select {
         min-width: 160px;
       }
+      .request-status-filter {
+        position: relative;
+        display: grid;
+        gap: 7px;
+        width: min(100%, 340px);
+        min-width: 0;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .request-status-filter select {
+        appearance: none;
+        min-height: 48px;
+        padding: 11px 44px 11px 14px;
+        color: #1e293b;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .request-status-filter select:hover { border-color: #94a3b8; }
+      .request-status-filter select:focus-visible {
+        border-color: #2563eb;
+        outline: 3px solid #bfdbfe;
+        outline-offset: 2px;
+      }
+      .request-status-filter::after {
+        position: absolute;
+        right: 17px;
+        bottom: 18px;
+        width: 8px;
+        height: 8px;
+        border-right: 2px solid #64748b;
+        border-bottom: 2px solid #64748b;
+        content: "";
+        pointer-events: none;
+        transform: rotate(45deg);
+      }
       #message {
         min-height: 24px;
         margin-top: 12px;
@@ -99,5 +139,6 @@
       }
       @media (max-width: 640px) {
         .container { padding: 16px; }
+        .request-status-filter { width: 100%; }
       }
-    
+

@@ -212,7 +212,10 @@ function DataTablePage({ kind }) {
   const [busy, setBusy] = useState(false); const [editId, setEditId] = useState(null); const [editValues, setEditValues] = useState({}); const [query, setQuery] = useState(''); const [page, setPage] = useState(1); const [lastPage, setLastPage] = useState(1); const [removeId, setRemoveId] = useState(null)
   const [formKey, setFormKey] = useState(0)
   const [residentFilter, setResidentFilter] = useState('Pending Verification')
+  const [requestFilter, setRequestFilter] = useState('All')
   const [residentProfile, setResidentProfile] = useState(null)
+  const [residentPhoto, setResidentPhoto] = useState(null)
+  const [imagePreview, setImagePreview] = useState(null)
 
   const loadResidents = useCallback(async () => {
     const all = []; let pageNumber = 1; let totalPages
@@ -279,12 +282,14 @@ function DataTablePage({ kind }) {
     } catch (error) { setMessage({text:error.message || 'Account status could not be updated.',error:true}) }
     finally { setBusy(false) }
   }
-  const viewResidentPhoto = async (record) => {
-    const { data, error } = await supabase.storage.from('profile-photos').createSignedUrl(record.profile_photo_path, 300)
-    if (error) setMessage({text:error.message || 'Profile photo could not be opened.',error:true})
-    else window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
-  }
+  const viewResidentPhoto = (record) => setResidentPhoto(record)
   const viewDocumentAttachment = async (attachment) => {
+    if (attachment.content_type?.startsWith('image/')) {
+      const { data, error } = await supabase.storage.from('document-request-evidence').createSignedUrl(attachment.object_path, 300)
+      if (error) setMessage({text:error.message || 'The image could not be opened.',error:true})
+      else setImagePreview({ url:data.signedUrl, alt:attachment.file_name || 'Document request image' })
+      return
+    }
     const viewer = window.open('about:blank', '_blank')
     if (!viewer) { setMessage({text:'Allow pop-ups to view request attachments.',error:true}); return }
     viewer.opener = null
@@ -293,6 +298,12 @@ function DataTablePage({ kind }) {
     else viewer.location.href = data.signedUrl
   }
   const viewComplaintAttachment = async (attachment) => {
+    if (attachment.content_type?.startsWith('image/')) {
+      const { data, error } = await supabase.storage.from('complaint-evidence').createSignedUrl(attachment.object_path, 300)
+      if (error) setMessage({text:error.message || 'The image could not be opened.',error:true})
+      else setImagePreview({ url:data.signedUrl, alt:attachment.file_name || 'Complaint image' })
+      return
+    }
     const viewer = window.open('about:blank', '_blank')
     if (!viewer) { setMessage({text:'Allow pop-ups to view complaint evidence.',error:true}); return }
     viewer.opener = null
@@ -302,6 +313,7 @@ function DataTablePage({ kind }) {
   }
   if (!access.ready) return null
   const visibleFields = kind === 'complaints' ? def.fields.filter((field) => field.name !== 'priority') : def.fields
+  const tableRecords = kind === 'requests' && requestFilter !== 'All' ? records.filter((record) => record.status === requestFilter) : records
   const bodyHeaders = kind === 'residents' ? ['Resident ID','Full Name','Birth Date','Barangay','Contact','Email','Account Status','Action'] : kind === 'requests' ? ['Reference','Resident','Document','Purpose','Copies','Release Method','Date Requested','Status','Attachments','Action'] : kind === 'complaints' ? ['Reference','Resident','Contact','Account email','Category','What happened','Incident date','Location','Involved persons','Witnesses','Desired outcome','Evidence','Status','Submitted','Last updated','Action'] : ['ID','Title','Content','Date','Action']
   const renderValue = (record, field) => {
     if (field.name === 'attachments') return record.attachments?.length ? <div className="attachment-actions">{record.attachments.map((attachment) => kind === 'complaints' ? <a className="complaint-evidence-link" href="#complaint-evidence" key={attachment.id} aria-label={`View evidence ${attachment.file_name}`} onClick={(event) => { event.preventDefault(); void viewComplaintAttachment(attachment) }}>View</a> : <button type="button" className="secondary" key={attachment.id} onClick={() => void viewDocumentAttachment(attachment)}>{attachment.file_name}</button>)}</div> : 'None'
@@ -316,8 +328,8 @@ function DataTablePage({ kind }) {
   }
   return <>
     <div className="container"><AuthNav page={kind === 'residents' ? 'resident-approvals' : kind} />
-      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row"><label className="resident-filter" htmlFor="resident-status-filter"><span>Account status</span><select id="resident-status-filter" value={residentFilter} onChange={(event) => setResidentFilter(event.target.value)}><option value="Pending Verification">Pending requests</option><option value="Verified">Approved</option><option value="Rejected">Rejected</option><option value="All">All accounts</option></select></label></div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='Verified'?'Approved':residentFilter==='All'?'All resident accounts':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div>{Table()}<div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
-      {kind === 'requests' && <><section className="panel"><h1>Document Requests</h1><p>Residents submit requests through the client portal. Click a resident name to open their full profile; review the request details and update its status below.</p><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Request List</h2>{Table()}</section></>}
+      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row"><label className="resident-filter" htmlFor="resident-status-filter"><span>Account status</span><select id="resident-status-filter" value={residentFilter} onChange={(event) => setResidentFilter(event.target.value)}><option value="Pending Verification">Pending requests</option><option value="Verified">Approved</option><option value="Rejected">Rejected</option></select></label></div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='Verified'?'Approved':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div>{Table()}<div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
+      {kind === 'requests' && <><section className="panel"><h1>Document Requests</h1><p>Residents submit requests through the client portal. Click a resident name to open their full profile; review the request details and update its status below.</p><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Request List</h2><div className="search-row"><label className="request-status-filter" htmlFor="request-status-filter"><span>Request status</span><select id="request-status-filter" value={requestFilter} onChange={(event) => setRequestFilter(event.target.value)}><option value="All">All requests</option><option value="Pending">Pending</option><option value="Processing">Processing</option><option value="Completed">Completed</option></select></label></div>{Table()}</section></>}
       {kind === 'complaints' && <><section className="panel"><h1>Complaints</h1><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Complaints Queue</h2>{Table()}</section></>}
       {kind === 'announcements' && <><section className="panel"><h1>Announcements</h1><form id={def.formId} key={formKey} onSubmit={submit}>
         <label>Title<input name="title" required /></label><label>Date Published<input type="date" name="date_published" min={todayInManila()} defaultValue={todayInManila()} required /></label><div style={{gridColumn:"1/-1"}}><label>Content<textarea name="content" required /></label></div>
@@ -325,14 +337,57 @@ function DataTablePage({ kind }) {
     </div>
     <ConfirmDialog open={removeId !== null} title="Delete this record?" description="This action cannot be undone." onCancel={()=>setRemoveId(null)} onConfirm={deleteRecord} />
     {['complaints','requests'].includes(kind) && <ResidentProfileDialog resident={residentProfile} onClose={() => setResidentProfile(null)} />}
+    {kind === 'residents' && <ResidentPhotoDialog resident={residentPhoto} onClose={() => setResidentPhoto(null)} />}
+    <ImagePreviewDialog image={imagePreview} onClose={() => setImagePreview(null)} />
   </>
 
   function Table() {
-    return <div className={`table-scroll ${kind === 'complaints' ? 'complaints-table-scroll' : kind === 'requests' ? 'requests-table-scroll' : ''}`} role="region" aria-label="Scrollable management table" tabIndex="0"><table><thead><tr>{bodyHeaders.map((heading)=><th key={heading}>{heading}</th>)}</tr></thead><tbody>{records.length ? records.map((record)=><tr key={record.id}>{(kind === 'requests' || kind === 'complaints') && <td data-label="Reference">{kind === 'requests' ? (record.reference_number || ('REQ-' + String(record.id).padStart(8, '0'))) : (record.complaint_id || `CMP-${String(record.id).padStart(8, '0')}`)}</td>}{visibleFields.map((field)=><td key={field.name} data-label={field.label}>{editId === record.id && field.editable !== false ? <Field field={field} value={editValues[field.name]} residents={residents} onChange={(value)=>setEditValues((current)=>({...current,[field.name]:value}))} editing /> : field.name==='account_status' && kind==='residents' ? <span className={`status-pill ${String(record.account_status).toLowerCase().replace(/\s+/g,'-')}`}>{record.account_status}</span> : renderValue(record,field)}</td>)}<td data-label="Actions" data-actions="true"><div className="actions">{kind==='residents' ? <>{record.profile_photo_path && <button type="button" className="secondary" onClick={()=>void viewResidentPhoto(record)}>View photo</button>}{record.account_status==='Pending Verification' && <><button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button><button type="button" className="danger" onClick={()=>void reviewAccount(record,'Rejected')} disabled={busy}>Reject</button></>}{record.account_status==='Rejected' && <button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button>}</> : editId === record.id ? <><button type="button" onClick={()=>void saveEdit(record)} disabled={busy}>Save</button><button type="button" className="secondary" onClick={()=>{setEditId(null);setMessage({text:'Changes discarded.',error:false})}}>Cancel</button></> : <><button type="button" data-edit-id={record.id} onClick={()=>{setEditId(record.id);setEditValues(Object.fromEntries(def.fields.map((field)=>[field.name,record[field.name] ?? ''])))}}>Edit</button><button type="button" className="danger" data-delete-id={record.id} onClick={()=>setRemoveId(record.id)}>Delete</button></>}</div></td></tr>) : <EmptyRow columns={bodyHeaders.length} />}</tbody></table></div>
+    return <div className={`table-scroll ${kind === 'complaints' ? 'complaints-table-scroll' : kind === 'requests' ? 'requests-table-scroll' : ''}`} role="region" aria-label="Scrollable management table" tabIndex="0"><table><thead><tr>{bodyHeaders.map((heading)=><th key={heading}>{heading}</th>)}</tr></thead><tbody>{tableRecords.length ? tableRecords.map((record)=><tr key={record.id}>{(kind === 'requests' || kind === 'complaints') && <td data-label="Reference">{kind === 'requests' ? (record.reference_number || ('REQ-' + String(record.id).padStart(8, '0'))) : (record.complaint_id || `CMP-${String(record.id).padStart(8, '0')}`)}</td>}{visibleFields.map((field)=><td key={field.name} data-label={field.label}>{editId === record.id && field.editable !== false ? <Field field={field} value={editValues[field.name]} residents={residents} onChange={(value)=>setEditValues((current)=>({...current,[field.name]:value}))} editing /> : field.name==='account_status' && kind==='residents' ? <span className={`status-pill ${String(record.account_status).toLowerCase().replace(/\s+/g,'-')}`}>{record.account_status}</span> : renderValue(record,field)}</td>)}<td data-label="Actions" data-actions="true"><div className="actions">{kind==='residents' ? <>{record.profile_photo_path && <button type="button" className="photo-link" onClick={()=>void viewResidentPhoto(record)}>View profile photo</button>}{record.account_status==='Pending Verification' && <><button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button><button type="button" className="danger" onClick={()=>void reviewAccount(record,'Rejected')} disabled={busy}>Reject</button></>}{record.account_status==='Rejected' && <button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button>}</> : editId === record.id ? <><button type="button" onClick={()=>void saveEdit(record)} disabled={busy}>Save</button><button type="button" className="secondary" onClick={()=>{setEditId(null);setMessage({text:'Changes discarded.',error:false})}}>Cancel</button></> : <><button type="button" data-edit-id={record.id} onClick={()=>{setEditId(record.id);setEditValues(Object.fromEntries(def.fields.map((field)=>[field.name,record[field.name] ?? ''])))}}>Edit</button><button type="button" className="danger" data-delete-id={record.id} onClick={()=>setRemoveId(record.id)}>Delete</button></>}</div></td></tr>) : <EmptyRow columns={bodyHeaders.length} />}</tbody></table></div>
   }
 }
 
 function EmptyRow({ columns }) { return <tr className="empty-row"><td colSpan={columns} className="muted">No records found.</td></tr> }
+
+function ResidentPhotoDialog({ resident, onClose }) {
+  const dialogRef = useRef(null)
+  const [photoUrl, setPhotoUrl] = useState('')
+  const [photoError, setPhotoError] = useState('')
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (resident && dialog && !dialog.open) dialog.showModal()
+    else if (!resident && dialog?.open) dialog.close()
+  }, [resident])
+  useEffect(() => {
+    let active = true
+    setPhotoUrl('')
+    setPhotoError('')
+    if (!resident?.profile_photo_path) return () => { active = false }
+    void supabase.storage.from('profile-photos').createSignedUrl(resident.profile_photo_path, 300).then(({ data, error }) => {
+      if (!active) return
+      if (error) setPhotoError(error.message || 'Profile photo could not be opened.')
+      else setPhotoUrl(data?.signedUrl || '')
+    })
+    return () => { active = false }
+  }, [resident?.profile_photo_path])
+  const name = resident?.full_name || [resident?.first_name, resident?.last_name].filter(Boolean).join(' ') || 'Resident'
+  return <dialog ref={dialogRef} className="resident-photo-dialog" aria-label={`${name} profile photo`} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+    <button type="button" className="resident-photo-close" aria-label="Close photo" onClick={() => dialogRef.current?.close()}>×</button>
+    <div className="resident-photo-circle">{photoUrl ? <img src={photoUrl} alt={`${name} profile`} /> : <span>{photoError || 'Loading photo…'}</span>}</div>
+  </dialog>
+}
+
+function ImagePreviewDialog({ image, onClose }) {
+  const dialogRef = useRef(null)
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (image && dialog && !dialog.open) dialog.showModal()
+    else if (!image && dialog?.open) dialog.close()
+  }, [image])
+  return <dialog ref={dialogRef} className="resident-photo-dialog" aria-label="Image preview" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+    <button type="button" className="resident-photo-close" aria-label="Close image" onClick={() => dialogRef.current?.close()}>×</button>
+    {image && <div className="resident-photo-circle"><img src={image.url} alt={image.alt} /></div>}
+  </dialog>
+}
 
 function ResidentProfileDialog({ resident, onClose }) {
   const dialogRef = useRef(null)

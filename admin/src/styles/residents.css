@@ -91,6 +91,8 @@
         color: #334155;
       }
       .actions { display: flex; gap: 8px; }
+      .actions .photo-link { padding: 0; border: 0; border-radius: 0; background: transparent; color: #2563eb; text-decoration: none; font-weight: 400; }
+      .actions .photo-link:hover { background: transparent; color: #1d4ed8; text-decoration: underline; }
       .pagination {
         display: flex;
         align-items: center;
