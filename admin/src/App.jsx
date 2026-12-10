@@ -1,30 +1,30 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './legacy/scripts/supabase.js'
 import { supabaseFetch } from './legacy/scripts/data.js'
 import responsiveCss from './legacy/scripts/responsive.css?raw'
 import announcementsCss from './styles/announcements.css?raw'
-import appointmentsCss from './styles/appointments.css?raw'
 import complaintsCss from './styles/complaints.css?raw'
 import dashboardCss from './styles/dashboard.css?raw'
 import loginCss from './styles/login.css?raw'
 import requestsCss from './styles/requests.css?raw'
 import residentsCss from './styles/residents.css?raw'
+import OfficialsManagementPage from './OfficialsManagementPage.jsx'
 
-const cssByPage = { announcements: announcementsCss, appointments: appointmentsCss, complaints: complaintsCss, dashboard: dashboardCss, login: loginCss, requests: requestsCss, residents: residentsCss }
+const cssByPage = { announcements: announcementsCss, complaints: complaintsCss, dashboard: dashboardCss, login: loginCss, requests: requestsCss, residents: residentsCss, 'resident-approvals': residentsCss }
 const paths = {
-  dashboard: '/', residents: '/showResidents.html', requests: '/documentRequests.html', complaints: '/complaints.html',
-  announcements: '/announcements.html',
-  appointments: '/appointments.html', login: '/login.html',
+  dashboard: '/', residents: '/residents.html', 'resident-approvals': '/showResidents.html', requests: '/documentRequests.html', complaints: '/complaints.html', officials: '/officials.html',
+  announcements: '/announcements.html', login: '/login.html',
 }
 const navSets = {
-  dashboard: ['dashboard','residents','requests','complaints','announcements','appointments'],
-  residents: ['dashboard','residents','requests','complaints','announcements','appointments'],
-  requests: ['dashboard','residents','requests','complaints','announcements','appointments'],
-  complaints: ['dashboard','residents','requests','complaints','announcements','appointments'],
-  announcements: ['dashboard','residents','requests','complaints','announcements','appointments'],
-  appointments: ['dashboard','residents','requests','complaints','announcements','appointments'],
+  dashboard: ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
+  residents: ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
+  'resident-approvals': ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
+  requests: ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
+  complaints: ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
+  announcements: ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
+  officials: ['dashboard','residents','resident-approvals','requests','complaints','announcements','officials'],
 }
-const labels = { dashboard:'Dashboard', residents:'Resident Approvals', requests:'Document Requests', complaints:'Complaints', announcements:'Announcements', appointments:'Appointments' }
+const labels = { dashboard:'Dashboard', residents:'Residents', 'resident-approvals':'Resident Approvals', requests:'Document Requests', complaints:'Complaints', announcements:'Announcements', officials:'Barangay Officials' }
 const systemName = 'Pasonanca - Barangay Management System'
 const adminDocumentTitle = (page) => `${page} | ${systemName} | Admin Portal`
 const todayInManila = () => new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -52,7 +52,7 @@ function useStaffAccess(allowed = ['admin'], signOutOnDenied = true) {
 }
 
 function usePage(page, title) {
-  const access = useStaffAccess(page === 'appointments' ? ['admin','staff'] : ['admin'])
+  const access = useStaffAccess()
   useEffect(() => {
     document.title = adminDocumentTitle(title)
     document.body.className = page === 'login' ? 'login-page' : ''
@@ -81,12 +81,11 @@ function AuthNav({ page, confirmLogout = true }) {
     window.location.replace('/login.html')
   }
   const links=(navSets[page]||navSets.dashboard).map((key)=><a key={key} href={paths[key]} aria-current={page===key?'page':undefined}>{labels[key]}</a>)
-  const logoutClass=['dashboard','appointments'].includes(page)?'auth-button':undefined
   return <>
     <nav aria-label="Admin navigation">
       <a className="admin-brand" href="/" aria-label={`${systemName}, Admin Portal`}><strong>{systemName}</strong><small>Admin Portal</small></a>
       <div className="nav-links">{links}</div>
-      <button type="button" id="logout-button" className={logoutClass} onClick={() => confirmLogout ? setDialog(true) : void logout()}>Log out</button>
+      <button type="button" id="logout-button" onClick={() => confirmLogout ? setDialog(true) : void logout()}>Log out</button>
     </nav>
     {logoutError && <p className="error" role="alert">{logoutError}</p>}
     {confirmLogout && <dialog ref={dialogRef} aria-labelledby="logout-dialog-title" aria-describedby="logout-dialog-description" onClose={() => setDialog(false)}>
@@ -130,7 +129,7 @@ function Login() {
     void supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) return
       const { data: profile } = await supabase.from('app_user_profiles').select('role').eq('user_id', session.user.id).maybeSingle()
-      if (['admin','staff'].includes(profile?.role)) window.location.replace(profile.role === 'staff' ? '/appointments.html' : '/')
+      if (profile?.role === 'admin') window.location.replace('/')
       else await supabase.auth.signOut()
     })
   }, [])
@@ -142,8 +141,8 @@ function Login() {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password }); if (error) throw error
       const { data: profile, error: profileError } = await supabase.from('app_user_profiles').select('role').eq('user_id', data.user.id).maybeSingle()
       if (profileError) { await supabase.auth.signOut(); throw profileError }
-      if (!['admin','staff'].includes(profile?.role)) { await supabase.auth.signOut(); throw new Error('This account does not have staff access.') }
-      setMessage({ text:'Signed in. Opening the staff workspace…', type:'success' }); window.location.replace(profile.role === 'staff' ? '/appointments.html' : '/')
+      if (profile?.role !== 'admin') { await supabase.auth.signOut(); throw new Error('This account does not have admin portal access.') }
+      setMessage({ text:'Signed in. Opening the admin portal…', type:'success' }); window.location.replace('/')
     } catch (error) { setMessage({ text:error.message || 'Unable to sign in.', type:'error' }) } finally { setBusy(false) }
   }
   const reset = async (event) => {
@@ -153,7 +152,7 @@ function Login() {
     try { const clientUrl = import.meta.env.VITE_CLIENT_APP_URL || window.location.origin; const redirectTo = new URL('/', clientUrl).toString(); const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo }); if (error) throw error; setMessage({ text:'If an account exists for that email, a password reset link is on its way.', type:'success' }) }
     catch (error) { setMessage({ text:error.message || 'Unable to send the reset link.', type:'error' }) } finally { button.disabled = false }
   }
-  return <><div className="card"><h1>{systemName}</h1><p>Admin Portal · Staff sign-in</p><form id="login-form" onSubmit={submit}>
+  return <><div className="card"><h1>{systemName}</h1><p>Admin Portal · Administrator sign-in</p><form id="login-form" onSubmit={submit}>
     <label>Email<input type="email" id="email" name="email" autoComplete="email" required /></label><label>Password<input type="password" id="password" name="password" autoComplete="current-password" required /></label>
     <button type="submit" disabled={busy}>Login</button><button type="button" className="secondary" id="reset-password-button" onClick={reset}>Forgot password?</button>
   </form><p>Staff and administrator accounts are created through a trusted setup process.</p><div id="message" aria-live="polite" className={message.type}>{message.text}</div></div></>
@@ -173,9 +172,11 @@ const definitions = {
     {name:'attachments',label:'Attachments',type:'attachments',editable:false},
   ] },
   complaints: { endpoint:'/complaint', name:'complaints', title:'Complaints', fields:[
-    {name:'complaint_id',label:'Complaint ID',type:'text',editable:false},{name:'resident_id',label:'Resident',type:'resident'},{name:'complainant_name',label:'Complainant Name',type:'text',required:true},{name:'complainant_contact',label:'Contact Number',type:'tel'},
-    {name:'complaint_type',label:'Complaint Type',type:'select',required:true,options:['Noise','Public Safety','Infrastructure','Sanitation','Other']},{name:'subject',label:'Subject',type:'text',required:true},{name:'description',label:'Description',type:'textarea',required:true},
-    {name:'status',label:'Status',type:'select',required:true,options:['Submitted','Under Review','Validated','Resolved','Rejected']},{name:'priority',label:'Priority',type:'select',required:true,options:['Low','Medium','High','Urgent']},
+    {name:'resident_id',label:'Resident',type:'resident',editable:false},{name:'resident_contact',label:'Contact',type:'text',editable:false},{name:'resident_email',label:'Account email',type:'email',editable:false},
+    {name:'complaint_type',label:'Category',type:'text',editable:false},{name:'description',label:'What happened',type:'textarea',editable:false},{name:'incident_at',label:'Incident date',type:'date',editable:false},
+    {name:'incident_location',label:'Location',type:'text',editable:false},{name:'involved_persons',label:'Involved persons',type:'textarea',editable:false},{name:'witnesses',label:'Witnesses',type:'textarea',editable:false},{name:'desired_outcome',label:'Desired outcome',type:'textarea',editable:false},
+    {name:'attachments',label:'Evidence',type:'attachments',editable:false},{name:'status',label:'Status',type:'select',required:true,options:['Submitted','Under Review','Action Required','Scheduled','In Progress','Resolved','Closed']},
+    {name:'priority',label:'Priority',type:'select',required:true,options:['Low','Medium','High','Urgent']},{name:'created_at',label:'Submitted',type:'date',editable:false},{name:'updated_at',label:'Last updated',type:'date',editable:false},
   ] },
   announcements: { endpoint:'/announcement', name:'announcements', title:'Announcements', formId:'announcement-form', fields:[
     {name:'announcement_id',label:'Announcement ID',type:'text',editable:false},{name:'title',label:'Title',type:'text',required:true},{name:'content',label:'Content',type:'textarea',required:true},{name:'date_published',label:'Date Published',type:'date',required:true},
@@ -211,6 +212,7 @@ function DataTablePage({ kind }) {
   const [busy, setBusy] = useState(false); const [editId, setEditId] = useState(null); const [editValues, setEditValues] = useState({}); const [query, setQuery] = useState(''); const [page, setPage] = useState(1); const [lastPage, setLastPage] = useState(1); const [removeId, setRemoveId] = useState(null)
   const [formKey, setFormKey] = useState(0)
   const [residentFilter, setResidentFilter] = useState('Pending Verification')
+  const [residentProfile, setResidentProfile] = useState(null)
 
   const loadResidents = useCallback(async () => {
     const all = []; let pageNumber = 1; let totalPages
@@ -243,7 +245,7 @@ function DataTablePage({ kind }) {
     if (invalid) { setMessage({text:invalid,error:true}); return }
     setBusy(true)
     try {
-      const created = await parseResponse(await supabaseFetch(def.endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) }))
+      await parseResponse(await supabaseFetch(def.endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) }))
       form.reset(); setFormKey((key) => key + 1); setMessage({text: kind === 'complaints' ? 'Complaint submitted successfully.' : 'Record created successfully.',error:false})
       await loadRecords(1,''); setPage(1)
     } catch (error) { setMessage({text:error.message,error:true}) } finally { setBusy(false) }
@@ -290,77 +292,164 @@ function DataTablePage({ kind }) {
     if (error) { viewer.close(); setMessage({text:error.message || 'The attachment could not be opened.',error:true}) }
     else viewer.location.href = data.signedUrl
   }
+  const viewComplaintAttachment = async (attachment) => {
+    const viewer = window.open('about:blank', '_blank')
+    if (!viewer) { setMessage({text:'Allow pop-ups to view complaint evidence.',error:true}); return }
+    viewer.opener = null
+    const { data, error } = await supabase.storage.from('complaint-evidence').createSignedUrl(attachment.object_path, 300)
+    if (error) { viewer.close(); setMessage({text:error.message || 'The complaint evidence could not be opened.',error:true}) }
+    else viewer.location.href = data.signedUrl
+  }
   if (!access.ready) return null
-  const bodyHeaders = kind === 'residents' ? ['Resident ID','Full Name','Birth Date','Barangay','Contact','Email','Account Status','Action'] : kind === 'requests' ? ['Reference','Resident','Document','Purpose','Copies','Release Method','Date Requested','Status','Attachments','Action'] : kind === 'complaints' ? ['ID','Complainant','Type','Subject','Status','Priority','Action'] : ['ID','Title','Content','Date','Action']
+  const visibleFields = kind === 'complaints' ? def.fields.filter((field) => field.name !== 'priority') : def.fields
+  const bodyHeaders = kind === 'residents' ? ['Resident ID','Full Name','Birth Date','Barangay','Contact','Email','Account Status','Action'] : kind === 'requests' ? ['Reference','Resident','Document','Purpose','Copies','Release Method','Date Requested','Status','Attachments','Action'] : kind === 'complaints' ? ['Reference','Resident','Contact','Account email','Category','What happened','Incident date','Location','Involved persons','Witnesses','Desired outcome','Evidence','Status','Submitted','Last updated','Action'] : ['ID','Title','Content','Date','Action']
   const renderValue = (record, field) => {
-    if (field.name === 'attachments') return record.attachments?.length ? <div className="attachment-actions">{record.attachments.map((attachment) => <button type="button" className="secondary" key={attachment.id} onClick={() => void viewDocumentAttachment(attachment)}>{attachment.file_name}</button>)}</div> : 'None'
-    if (field.name === 'resident_id' && kind === 'requests') return <div className="request-resident-summary" style={{display:"grid",gap:3}}><strong>{record.resident_name || 'Resident account'}</strong><small>{record.resident_contact || 'Contact not on file'}</small><small>{record.resident_email || ''}</small><small>{record.resident_address || 'Address not on file'}</small></div>
-    if (field.name === 'resident_id' && kind === 'complaints') return record.resident_name || record.resident_id || 'Unknown'
+    if (field.name === 'attachments') return record.attachments?.length ? <div className="attachment-actions">{record.attachments.map((attachment) => kind === 'complaints' ? <a className="complaint-evidence-link" href="#complaint-evidence" key={attachment.id} aria-label={`View evidence ${attachment.file_name}`} onClick={(event) => { event.preventDefault(); void viewComplaintAttachment(attachment) }}>View</a> : <button type="button" className="secondary" key={attachment.id} onClick={() => void viewDocumentAttachment(attachment)}>{attachment.file_name}</button>)}</div> : 'None'
+    if (field.name === 'resident_id' && kind === 'requests') return <div className="request-resident-summary" style={{display:"grid",gap:3}}><strong>{record.resident ? <a href="#resident-profile" className="resident-profile-link" onClick={(event) => { event.preventDefault(); setResidentProfile(record.resident) }}>{record.resident_name || 'Resident account'}</a> : record.resident_name || 'Resident account'}</strong><small>{record.resident_contact || 'Contact not on file'}</small><small>{record.resident_email || ''}</small><small>{record.resident_address || 'Address not on file'}</small></div>
+    if (field.name === 'resident_id' && kind === 'complaints') return <a href="#resident-profile" className="resident-profile-link" onClick={(event) => { event.preventDefault(); setResidentProfile(record.resident) }}>{record.resident_name || record.resident_id || 'Unknown'}</a>
+    if (kind === 'complaints' && ['resident_contact','resident_email'].includes(field.name)) return record[field.name] || 'Not on file'
+    if (kind === 'complaints' && field.name === 'incident_at') return record.incident_time_unknown ? (record.incident_at ? `Approx. ${dateLabel(record.incident_at)}` : 'Unknown') : dateLabel(record.incident_at) || 'Not provided'
+    if (kind === 'complaints' && ['description','incident_location','involved_persons','witnesses','desired_outcome'].includes(field.name)) return record[field.name] || 'Not provided'
     if (field.type === 'date') return dateLabel(record[field.name])
     if (kind === 'complaints' && field.name === 'status') return <span className={`status-pill ${String(record.status || 'Submitted').toLowerCase().replace(/\s+/g,'-')}`}>{record.status || 'Submitted'}</span>
     return record[field.name] ?? ''
   }
   return <>
-    <div className="container"><AuthNav page={kind} />
-      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row"><label className="resident-filter" htmlFor="resident-status-filter"><span>Account status</span><select id="resident-status-filter" value={residentFilter} onChange={(event) => setResidentFilter(event.target.value)}><option value="Pending Verification">Pending requests</option><option value="Verified">Approved</option><option value="Rejected">Rejected</option><option value="All">All accounts</option></select></label></div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='Verified'?'Approved':residentFilter==='All'?'All resident accounts':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div><Table /><div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
-      {kind === 'requests' && <><section className="panel"><h1>Document Requests</h1><p>Residents submit requests through the client portal. The resident name is linked from the account on file; review the request details and update its status below.</p><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Request List</h2><Table /></section></>}
-      {kind === 'complaints' && <><section className="panel"><h1>Complaints</h1><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Complaints Queue</h2><Table /></section></>}
+    <div className="container"><AuthNav page={kind === 'residents' ? 'resident-approvals' : kind} />
+      {kind === 'residents' && <><section className="panel"><h1>Resident Account Requests</h1><p>Review registrations submitted through the client portal. Approving a request enables resident services for that account.</p><div className="search-row"><label className="resident-filter" htmlFor="resident-status-filter"><span>Account status</span><select id="resident-status-filter" value={residentFilter} onChange={(event) => setResidentFilter(event.target.value)}><option value="Pending Verification">Pending requests</option><option value="Verified">Approved</option><option value="Rejected">Rejected</option><option value="All">All accounts</option></select></label></div><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>{residentFilter==='Pending Verification'?'Pending review':residentFilter==='Verified'?'Approved':residentFilter==='All'?'All resident accounts':residentFilter}</h2><div className="search-row"><input id="search-input" type="search" placeholder="Search name, email, username, or barangay" value={query} onChange={(event)=>setQuery(event.target.value)} /></div>{Table()}<div className="pagination"><button type="button" disabled={page<=1} onClick={()=>{const next=page-1;setPage(next);void loadRecords(next,query)}}>Previous</button><span>Page {page} of {lastPage}</span><button type="button" disabled={page>=lastPage} onClick={()=>{const next=page+1;setPage(next);void loadRecords(next,query)}}>Next</button></div></section></>}
+      {kind === 'requests' && <><section className="panel"><h1>Document Requests</h1><p>Residents submit requests through the client portal. Click a resident name to open their full profile; review the request details and update its status below.</p><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Request List</h2>{Table()}</section></>}
+      {kind === 'complaints' && <><section className="panel"><h1>Complaints</h1><Message error={message.error}>{message.text}</Message></section><section className="panel"><h2>Complaints Queue</h2>{Table()}</section></>}
       {kind === 'announcements' && <><section className="panel"><h1>Announcements</h1><form id={def.formId} key={formKey} onSubmit={submit}>
         <label>Title<input name="title" required /></label><label>Date Published<input type="date" name="date_published" min={todayInManila()} defaultValue={todayInManila()} required /></label><div style={{gridColumn:"1/-1"}}><label>Content<textarea name="content" required /></label></div>
-        <div style={{display:"flex",alignItems:"end"}}><button type="submit" disabled={busy}>Publish Announcement</button></div></form><Message error={message.error}>{message.text}</Message></section><section className="panel"><Table /></section></>}
+        <div style={{display:"flex",alignItems:"end"}}><button type="submit" disabled={busy}>Publish Announcement</button></div></form><Message error={message.error}>{message.text}</Message></section><section className="panel">{Table()}</section></>}
     </div>
     <ConfirmDialog open={removeId !== null} title="Delete this record?" description="This action cannot be undone." onCancel={()=>setRemoveId(null)} onConfirm={deleteRecord} />
+    {['complaints','requests'].includes(kind) && <ResidentProfileDialog resident={residentProfile} onClose={() => setResidentProfile(null)} />}
   </>
 
   function Table() {
-    return <div className="table-scroll" role="region" aria-label="Scrollable management table" tabIndex="0"><table><thead><tr>{bodyHeaders.map((heading)=><th key={heading}>{heading}</th>)}</tr></thead><tbody>{records.length ? records.map((record)=><tr key={record.id}>{(kind === 'requests' || kind === 'complaints') && <td data-label={kind === 'requests' ? 'Reference' : 'ID'}>{kind === 'requests' ? (record.reference_number || ('REQ-' + String(record.id).padStart(8, '0'))) : record.id}</td>}{def.fields.map((field)=><td key={field.name} data-label={field.label}>{editId === record.id && field.editable !== false ? <Field field={field} value={editValues[field.name]} residents={residents} onChange={(value)=>setEditValues((current)=>({...current,[field.name]:value}))} editing /> : field.name==='account_status' && kind==='residents' ? <span className={`status-pill ${String(record.account_status).toLowerCase().replace(/\s+/g,'-')}`}>{record.account_status}</span> : renderValue(record,field)}</td>)}<td data-label="Actions" data-actions="true"><div className="actions">{kind==='residents' ? <>{record.profile_photo_path && <button type="button" className="secondary" onClick={()=>void viewResidentPhoto(record)}>View photo</button>}{record.account_status==='Pending Verification' && <><button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button><button type="button" className="danger" onClick={()=>void reviewAccount(record,'Rejected')} disabled={busy}>Reject</button></>}{record.account_status==='Rejected' && <button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button>}</> : editId === record.id ? <><button type="button" onClick={()=>void saveEdit(record)} disabled={busy}>Save</button><button type="button" className="secondary" onClick={()=>{setEditId(null);setMessage({text:'Changes discarded.',error:false})}}>Cancel</button></> : <><button type="button" data-edit-id={record.id} onClick={()=>{setEditId(record.id);setEditValues(Object.fromEntries(def.fields.map((field)=>[field.name,record[field.name] ?? ''])))}}>Edit</button><button type="button" className="danger" data-delete-id={record.id} onClick={()=>setRemoveId(record.id)}>Delete</button></>}</div></td></tr>) : <EmptyRow columns={bodyHeaders.length} />}</tbody></table></div>
+    return <div className={`table-scroll ${kind === 'complaints' ? 'complaints-table-scroll' : kind === 'requests' ? 'requests-table-scroll' : ''}`} role="region" aria-label="Scrollable management table" tabIndex="0"><table><thead><tr>{bodyHeaders.map((heading)=><th key={heading}>{heading}</th>)}</tr></thead><tbody>{records.length ? records.map((record)=><tr key={record.id}>{(kind === 'requests' || kind === 'complaints') && <td data-label="Reference">{kind === 'requests' ? (record.reference_number || ('REQ-' + String(record.id).padStart(8, '0'))) : (record.complaint_id || `CMP-${String(record.id).padStart(8, '0')}`)}</td>}{visibleFields.map((field)=><td key={field.name} data-label={field.label}>{editId === record.id && field.editable !== false ? <Field field={field} value={editValues[field.name]} residents={residents} onChange={(value)=>setEditValues((current)=>({...current,[field.name]:value}))} editing /> : field.name==='account_status' && kind==='residents' ? <span className={`status-pill ${String(record.account_status).toLowerCase().replace(/\s+/g,'-')}`}>{record.account_status}</span> : renderValue(record,field)}</td>)}<td data-label="Actions" data-actions="true"><div className="actions">{kind==='residents' ? <>{record.profile_photo_path && <button type="button" className="secondary" onClick={()=>void viewResidentPhoto(record)}>View photo</button>}{record.account_status==='Pending Verification' && <><button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button><button type="button" className="danger" onClick={()=>void reviewAccount(record,'Rejected')} disabled={busy}>Reject</button></>}{record.account_status==='Rejected' && <button type="button" onClick={()=>void reviewAccount(record,'Verified')} disabled={busy}>Approve</button>}</> : editId === record.id ? <><button type="button" onClick={()=>void saveEdit(record)} disabled={busy}>Save</button><button type="button" className="secondary" onClick={()=>{setEditId(null);setMessage({text:'Changes discarded.',error:false})}}>Cancel</button></> : <><button type="button" data-edit-id={record.id} onClick={()=>{setEditId(record.id);setEditValues(Object.fromEntries(def.fields.map((field)=>[field.name,record[field.name] ?? ''])))}}>Edit</button><button type="button" className="danger" data-delete-id={record.id} onClick={()=>setRemoveId(record.id)}>Delete</button></>}</div></td></tr>) : <EmptyRow columns={bodyHeaders.length} />}</tbody></table></div>
   }
 }
 
 function EmptyRow({ columns }) { return <tr className="empty-row"><td colSpan={columns} className="muted">No records found.</td></tr> }
 
-
-const appointmentStatuses=['Requested','Confirmed','Rescheduled','Cancelled','Completed','No-show']
-const localDate=(value)=>value?new Date(`${value}T12:00:00+08:00`).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric',timeZone:'Asia/Manila'}):'—'
-const localTime=(value)=>value?new Date(`2000-01-01T${value}+08:00`).toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Manila'}):'—'
-const errorText=(error)=>error?.message||String(error)
-
-function AppointmentsPage() {
-  const access=useStaffAccess(['admin','staff'],false); const [types,setTypes]=useState([]); const [settings,setSettings]=useState(null); const [availability,setAvailability]=useState([]); const [bookings,setBookings]=useState([]); const [bookingStatusesById,setBookingStatusesById]=useState({}); const [history,setHistory]=useState(null); const [message,setMessage]=useState({text:'',error:false}); const [filterDate,setFilterDate]=useState(''); const [filterStatus,setFilterStatus]=useState(''); const [typeEdit,setTypeEdit]=useState(null)
-  const say=(text,error=false)=>setMessage({text,error})
-  const typeNameRef=useRef(null)
-  const loadTypes=async()=>{const {data,error}=await supabase.from('appointment_types').select('*').order('name');if(error)throw error;setTypes(data||[])}
-  const loadSettings=async()=>{const {data,error}=await supabase.from('appointment_settings').select('resident_daily_limit,online_change_cutoff_hours,contact_instructions').eq('id',true).single();if(error)throw error;setSettings(data)}
-  const loadAvailability=async()=>{const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});const {data,error}=await supabase.from('appointment_availability').select('*').gte('available_date',today).order('available_date').order('starts_at').limit(300);if(error)throw error;setAvailability(data||[])}
-  const loadBookings=useCallback(async()=>{let query=supabase.from('appointments').select('id,reference,status,purpose,resident_name,resident_contact,resident_instructions,assigned_to,appointment_types(name,duration_minutes),appointment_availability(available_date,starts_at,ends_at,location)').order('created_at',{ascending:false}).limit(200);if(filterStatus)query=query.eq('status',filterStatus);const {data,error}=await query;if(error)throw error;setBookings((data||[]).filter((item)=>!filterDate||item.appointment_availability?.available_date===filterDate))},[filterStatus,filterDate])
-  useEffect(()=>{document.title=adminDocumentTitle('Appointments');if(!access.ready)return;void Promise.resolve().then(()=>Promise.all([loadTypes(),loadSettings(),loadAvailability()])).catch((error)=>say(errorText(error),true))},[access.ready])
-  useEffect(()=>{if(access.ready)void Promise.resolve().then(loadBookings).catch((error)=>say(errorText(error),true))},[access.ready,loadBookings])
-  const typeSubmit=async(event)=>{event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form));values.duration_minutes=Number(values.duration_minutes);values.online_booking=values.online_booking==='true';values.updated_at=new Date().toISOString();const query=typeEdit?supabase.from('appointment_types').update(values).eq('id',typeEdit.id):supabase.from('appointment_types').insert(values);const {error}=await query;if(error)say(error.message,true);else{say('Appointment type saved.');setTypeEdit(null);form.reset();await loadTypes()}}
-  const editType=(item)=>setTypeEdit(item)
-  useEffect(()=>{if(typeEdit)typeNameRef.current?.focus()},[typeEdit])
-  const settingsSubmit=async(event)=>{event.preventDefault();const form=event.currentTarget;const updated_by=(await supabase.auth.getUser()).data.user.id;const {error}=await supabase.from('appointment_settings').update({resident_daily_limit:Number(form.elements.resident_daily_limit.value),online_change_cutoff_hours:Number(form.elements.online_change_cutoff_hours.value),contact_instructions:form.elements.contact_instructions.value.trim(),updated_by,updated_at:new Date().toISOString()}).eq('id',true);if(error)say(error.message,true);else say('Appointment rules and contact instructions saved.')}
-  const availabilitySubmit=async(event)=>{event.preventDefault();const form=event.currentTarget;const values=Object.fromEntries(new FormData(form));values.capacity=Number(values.capacity);values.blocked=values.blocked==='true';values.created_by=(await supabase.auth.getUser()).data.user.id;values.updated_by=values.created_by;const {error}=await supabase.from('appointment_availability').upsert(values,{onConflict:'available_date,starts_at,ends_at'});if(error)say(error.message,true);else{say('Office availability saved.');form.reset();form.elements.location.value='Pasonanca Barangay Hall';form.elements.capacity.value='1';await loadAvailability()}}
-  const typeToggle=async(item)=>{const {error}=await supabase.from('appointment_types').update({active:!item.active,updated_at:new Date().toISOString()}).eq('id',item.id);if(error)say(error.message,true);else{say('Appointment type updated.');await loadTypes()}}
-  const historyQuery=async(table,id,column)=>{const {data,error}=await supabase.from(table).select(table==='appointment_availability_history'?'action,details,created_at':'action,details,created_at,changed_by').eq(column,id).order('created_at',{ascending:false});if(error){say(error.message,true);return}setHistory(data||[])}
-  const saveStatus=async(item)=>{const value=bookingStatusesById[item.id]||item.status;const {error}=await supabase.rpc('staff_update_appointment',{appointment_key:Number(item.id),next_status:value,instructions:null,assignee:null});if(error)say(error.message,true);else{setBookingStatusesById((current)=>{const next={...current};delete next[item.id];return next});say('Appointment status updated.');await loadBookings()}}
-  const saveInstructions=async(item)=>{const instructions=window.prompt('Resident-visible update or preparation instruction:');if(instructions===null)return;const {error}=await supabase.rpc('staff_update_appointment',{appointment_key:Number(item.id),next_status:item.status,instructions,assignee:null});if(error)say(error.message,true);else{say('Resident instructions saved.');await loadBookings()}}
-  const reschedule=async(booking)=>{const date=window.prompt('Enter the new appointment date (YYYY-MM-DD):',booking.appointment_availability?.available_date||'');if(!date)return;const {data:slots,error}=await supabase.from('appointment_availability').select('*').eq('available_date',date).eq('blocked',false).order('starts_at');if(error){say(error.message,true);return}const {data:occupied,error:occupiedError}=await supabase.from('appointments').select('id,availability_id,appointment_availability(available_date,starts_at,ends_at)').in('status',['Requested','Confirmed','Rescheduled']);if(occupiedError){say(occupiedError.message,true);return}const options=(slots||[]).filter((slot)=>{const duration=(new Date(`2000-01-01T${slot.ends_at}`)-new Date(`2000-01-01T${slot.starts_at}`))/60000;if(duration<(booking.appointment_types?.duration_minutes||30))return false;const taken=(occupied||[]).filter((row)=>row.id!==booking.id&&row.appointment_availability?.available_date===date&&row.appointment_availability.starts_at<slot.ends_at&&row.appointment_availability.ends_at>slot.starts_at).length;return taken<slot.capacity});if(!options.length){say('No available appointment times on that date.',true);return}const text=options.map((slot,index)=>`${index+1}. ${localTime(slot.starts_at)} · ${slot.capacity} capacity · ${slot.location}`).join('\n');const choice=Number(window.prompt(`Available times for ${date}:\n${text}\n\nEnter a number to choose a time:`));const selected=options[choice-1];if(!selected||!window.confirm(`Reschedule ${booking.reference} to ${date} at ${localTime(selected.starts_at)}?`))return;const {error:moveError}=await supabase.rpc('staff_reschedule_appointment',{appointment_key:booking.id,new_slot_id:selected.id});if(moveError)say(moveError.message,true);else{say('Appointment rescheduled and resident history updated.');await loadBookings()}}
-  const removeSlot=async(id)=>{const {error}=await supabase.from('appointment_availability').delete().eq('id',id);if(error)say(error.message,true);else{say('Availability removed.');await loadAvailability()}}
-  if(!access.ready)return null
-  return <main className="container"><AuthNav page="appointments" confirmLogout={false}/><h1>Appointment scheduling</h1><p className="muted">Manage booking types, office availability, closures, and resident appointments. Times use Pasonanca local time (Asia/Manila).</p><p id="message" aria-live="polite" className={message.text?(message.error?'message error':'message'):''}>{message.text}</p>
-    <section className="panel"><h2>Appointment types</h2><div id="types" className="grid">{types.map((item)=><article className="panel" key={item.id}><strong>{item.name}</strong><p className="muted">{item.description}</p><p className="muted">{item.duration_minutes} minutes · {item.online_booking?'Online booking':'Staff booking only'} · {item.active?'Active':'Inactive'}</p><p className="muted">Preparation: {item.preparation||'None specified'}</p><button className="small-btn" onClick={()=>editType(item)}>Edit</button> <button className="small-btn" onClick={()=>void typeToggle(item)}>{item.active?'Deactivate':'Activate'}</button></article>)}{!types.length&&<p className="muted">No appointment types.</p>}</div><form id="type-form" key={typeEdit?.id||'new'} className="form-row" onSubmit={typeSubmit}><label className="field">Name<input ref={typeNameRef} name="name" required maxLength="120" defaultValue={typeEdit?.name||''} /></label><label className="field">Duration (minutes)<input name="duration_minutes" type="number" min="10" max="240" defaultValue={typeEdit?.duration_minutes||30} required /></label><label className="field">Description<input name="description" maxLength="500" defaultValue={typeEdit?.description||''} /></label><label className="field">Preparation / documents<input name="preparation" maxLength="1000" defaultValue={typeEdit?.preparation||''} /></label><label className="field">Online booking<select name="online_booking" defaultValue={String(typeEdit?.online_booking??true)}><option value="true">Available</option><option value="false">Staff only</option></select></label><button className="primary">{typeEdit?'Save changes':'Add type'}</button></form></section>
-    <section className="panel"><h2>Booking rules and resident contact</h2><form id="settings-form" key={settings?'loaded':'loading'} className="form-row" onSubmit={settingsSubmit}><label className="field">Maximum appointments per resident per day<input name="resident_daily_limit" type="number" min="1" max="20" defaultValue={settings?.resident_daily_limit} required /></label><label className="field">Online change cutoff (hours before visit)<input name="online_change_cutoff_hours" type="number" min="0" max="168" defaultValue={settings?.online_change_cutoff_hours} required /></label><label className="field">Contact instructions shown to residents<input name="contact_instructions" maxLength="500" defaultValue={settings?.contact_instructions} required /></label><button className="primary">Save settings</button></form></section>
-    <section className="panel"><h2>Office time slots and closures</h2><p className="muted">Add one row for each bookable time slot. Use blocked rows for holidays, office closures, or other unavailable periods.</p><form className="form-row" onSubmit={availabilitySubmit}><label className="field">Date<input name="available_date" type="date" required /></label><label className="field">Start<input name="starts_at" type="time" required /></label><label className="field">End<input name="ends_at" type="time" required /></label><label className="field">Capacity per slot<input name="capacity" type="number" min="1" max="100" defaultValue="1" required /></label><label className="field">Location<input name="location" defaultValue="Pasonanca Barangay Hall" required /></label><label className="field">Availability<select name="blocked" defaultValue="false"><option value="false">Open</option><option value="true">Blocked / closure</option></select></label><label className="field">Closure note (optional)<input name="closure_note" maxLength="250" /></label><button className="primary">Save availability</button></form><div className="table-wrap">{availability.length>0&&<table><thead><tr><th>Date</th><th>Hours</th><th>Capacity</th><th>Location</th><th>Availability</th><th></th></tr></thead><tbody>{availability.map((item)=><tr key={item.id}><td>{localDate(item.available_date)}</td><td>{localTime(item.starts_at)} – {localTime(item.ends_at)}</td><td>{item.capacity}</td><td>{item.location}</td><td>{item.blocked?`Blocked ${item.closure_note||''}`:'Open'}</td><td><button className="small-btn" onClick={()=>void historyQuery('appointment_availability_history',item.id,'availability_id')}>History</button> <button className="small-btn" onClick={()=>void removeSlot(item.id)}>Remove</button></td></tr>)}</tbody></table>}</div></section>
-    <section className="panel"><h2>Bookings</h2><div className="form-row"><label className="field">Filter date<input id="filter-date" type="date" value={filterDate} onChange={(event)=>setFilterDate(event.target.value)} /></label><label className="field">Status<select id="filter-status" value={filterStatus} onChange={(event)=>setFilterStatus(event.target.value)}><option value="">All statuses</option>{appointmentStatuses.map((status)=><option key={status}>{status}</option>)}</select></label><button id="refresh" className="small-btn" onClick={()=>void loadBookings().catch((error)=>say(errorText(error),true))}>Refresh</button></div><div className="table-wrap">{bookings.length>0?<table><thead><tr><th>Resident</th><th>Appointment</th><th>Date and time</th><th>Status</th><th>Update</th><th>History</th></tr></thead><tbody>{bookings.map((item)=><tr key={item.id}><td>{item.resident_name||'Resident'}<br/><span className="muted">{item.resident_contact||''}</span></td><td>{item.appointment_types?.name}<br/><span className="muted">{item.reference}</span></td><td>{localDate(item.appointment_availability?.available_date)}<br/>{localTime(item.appointment_availability?.starts_at)} · {item.appointment_availability?.location}</td><td>{item.status}</td><td><select id={`status-${item.id}`} aria-label={`Status for ${item.reference}`} value={bookingStatusesById[item.id]||item.status} onChange={(event)=>setBookingStatusesById((current)=>({...current,[item.id]:event.target.value}))}>{['Confirmed','Requested','Rescheduled','Cancelled','Completed','No-show'].map((status)=><option key={status}>{status}</option>)}</select><button className="small-btn" onClick={()=>void saveStatus(item)}>Save</button><br/><button className="small-btn" onClick={()=>void saveInstructions(item)}>Resident update</button> <button className="small-btn" onClick={()=>void reschedule(item)}>Reschedule</button></td><td><button className="small-btn" onClick={()=>void historyQuery('appointment_change_history',item.id,'appointment_id')}>View</button></td></tr>)}</tbody></table>:<p className="muted">No bookings match this filter.</p>}</div></section>
-    <section className="panel"><h2>Booking change history</h2><div id="history" className="table-wrap muted">{history===null?'Select a booking to view its change history.':history.length===0?'No history recorded.':<table><thead><tr><th>When</th><th>Action</th><th>Details</th></tr></thead><tbody>{history.map((entry,index)=><tr key={`${entry.created_at}-${index}`}><td>{new Date(entry.created_at).toLocaleString('en-PH',{timeZone:'Asia/Manila'})}</td><td>{entry.action}</td><td>{JSON.stringify(entry.details)}</td></tr>)}</tbody></table>}</div></section>
-  </main>
+function ResidentProfileDialog({ resident, onClose }) {
+  const dialogRef = useRef(null)
+  const [photoUrl, setPhotoUrl] = useState('')
+  const [photoError, setPhotoError] = useState('')
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (resident && dialog && !dialog.open) dialog.showModal()
+    else if (!resident && dialog?.open) dialog.close()
+  }, [resident])
+  useEffect(() => {
+    let active = true
+    setPhotoUrl('')
+    setPhotoError('')
+    if (!resident?.profile_photo_path) return () => { active = false }
+    void supabase.storage.from('profile-photos').createSignedUrl(resident.profile_photo_path, 300).then(({ data, error }) => {
+      if (!active) return
+      if (error) setPhotoError(error.message || 'Profile photo unavailable.')
+      else setPhotoUrl(data?.signedUrl || '')
+    })
+    return () => { active = false }
+  }, [resident?.profile_photo_path])
+  const name = resident?.full_name || [resident?.first_name,resident?.middle_name,resident?.last_name,resident?.suffix].filter(Boolean).join(' ') || 'Resident'
+  return <dialog ref={dialogRef} className="resident-profile-dialog" aria-labelledby="resident-profile-title" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+    {resident && <><header className="resident-profile-heading"><div className="resident-profile-photo">{photoUrl ? <img src={photoUrl} alt="Resident profile" /> : <span>{name.split(/\s+/).slice(0,2).map((part)=>part[0]).join('').toUpperCase()}</span>}</div><div><p className="eyebrow">Resident profile</p><h2 id="resident-profile-title">{name}</h2><p>{resident.resident_id || 'Resident ID unavailable'} · {resident.account_status || 'Account status unavailable'}</p>{photoError && <small role="status">{photoError}</small>}</div><button type="button" className="resident-profile-close" aria-label="Close resident profile" onClick={() => dialogRef.current?.close()}>×</button></header><dl className="resident-profile-details"><div><dt>Username</dt><dd>{resident.username || 'Not provided'}</dd></div><div><dt>Residential address</dt><dd>{resident.address || 'Not provided'}</dd></div><div><dt>Contact number</dt><dd>{resident.contact_number || 'Not provided'}</dd></div><div><dt>Email address</dt><dd>{resident.email || 'Not provided'}</dd></div><div><dt>Birthdate</dt><dd>{dateLabel(resident.birth_date) || 'Not provided'}</dd></div><div><dt>Barangay</dt><dd>{resident.barangay || 'Not provided'}</dd></div><div><dt>City / municipality</dt><dd>{resident.city_municipality || 'Not provided'}</dd></div><div><dt>Sex</dt><dd>{resident.sex || 'Not provided'}</dd></div></dl></>}
+  </dialog>
 }
+
+function ResidentsDirectoryPage() {
+  const access = useStaffAccess()
+  const [residents, setResidents] = useState([])
+  const [resident, setResident] = useState(null)
+  const [residentToRemove, setResidentToRemove] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    document.title = adminDocumentTitle('Residents')
+    if (!access.ready) return
+    let active = true
+    void supabase.from('residents').select('id,resident_id,full_name,first_name,middle_name,last_name,suffix,address,contact_number,email,birth_date,sex,username,barangay,city_municipality,account_status,profile_photo_path').order('full_name').then(({ data, error }) => {
+      if (!active) return
+      if (error) setError(error.message)
+      else setResidents(data || [])
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [access.ready])
+  if (!access.ready) return null
+  const removeResident = async (removedResident, result) => {
+    setResidents((current) => current.filter((item) => item.id !== removedResident.id))
+    setNotice(result?.message || (result?.account_deleted === false
+      ? 'Resident records were permanently removed.'
+      : 'Resident records and sign-in account were permanently removed.'))
+  }
+  return <><div className="container"><AuthNav page="residents" /><section className="panel"><h1>Residents</h1><p>Browse resident names and addresses. Select a resident’s name to view their profile.</p>{error && <Message error>{error}</Message>}{notice && <Message>{notice}</Message>}<div className="table-scroll" role="region" aria-label="Resident directory"><table className="resident-directory-table"><thead><tr><th>Name</th><th>Address</th></tr></thead><tbody>{loading ? <tr><td colSpan="2">Loading residents…</td></tr> : residents.length ? residents.map((item) => <tr key={item.id}><td data-label="Name"><a href="#resident-profile" className="resident-profile-link" onClick={(event) => { event.preventDefault(); setResident(item) }}>{item.full_name || [item.first_name,item.middle_name,item.last_name,item.suffix].filter(Boolean).join(' ') || item.resident_id || 'Resident'}</a></td><td data-label="Address"><div className="resident-address-content"><span>{item.address || 'Not provided'}</span><button type="button" className="danger resident-remove-button" onClick={() => { setNotice(''); setResidentToRemove(item) }}>Remove</button></div></td></tr>) : <tr><td colSpan="2">No residents found.</td></tr>}</tbody></table></div></section></div><ResidentProfileDialog resident={resident} onClose={() => setResident(null)} /><ResidentRemovalDialog resident={residentToRemove} onClose={() => setResidentToRemove(null)} onDeleted={removeResident} /></>
+}
+
+function ResidentRemovalDialog({ resident, onClose, onDeleted }) {
+  const dialogRef = useRef(null)
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (resident && dialog && !dialog.open) dialog.showModal()
+    else if (!resident && dialog?.open) dialog.close()
+    setPassword('')
+    setError('')
+  }, [resident])
+  const remove = async (event) => {
+    event.preventDefault()
+    if (!resident || !password) return
+    setBusy(true)
+    setError('')
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke('delete-resident', {
+        body: { resident_id: resident.id, admin_password: password },
+      })
+      if (invokeError) {
+        let message = invokeError.message || 'The resident could not be removed.'
+        try {
+          const response = invokeError.context
+          if (response?.clone) message = (await response.clone().json())?.message || message
+        } catch { /* Keep the function error message. */ }
+        throw new Error(message)
+      }
+      onDeleted(resident, data)
+      dialogRef.current?.close()
+    } catch (removeError) {
+      setError(removeError.message || 'The resident could not be removed.')
+    } finally {
+      setPassword('')
+      setBusy(false)
+    }
+  }
+  return <dialog ref={dialogRef} className="resident-delete-dialog" aria-labelledby="resident-delete-title" onClose={onClose} onCancel={(event) => { if (busy) event.preventDefault() }} onClick={(event) => { if (event.target === event.currentTarget && !busy) event.currentTarget.close() }}>
+    {resident && <form className="resident-delete-form" onSubmit={remove}>
+      <p className="resident-delete-eyebrow">Permanent deletion</p>
+      <h2 id="resident-delete-title">Remove {resident.full_name || 'this resident'}?</h2>
+      <p className="resident-delete-warning">This permanently deletes the resident from the database, including their sign-in account, complaints, document requests, assistance requests, verification records, household links, and uploaded files. This is not a status change or void action, and it cannot be undone.</p>
+      {error && <p className="resident-delete-error" role="alert">{error}</p>}
+      <label>Admin password
+        <input type="password" name="admin_password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required disabled={busy} />
+      </label>
+      <p className="resident-delete-hint">Enter your administrator password to confirm this permanent deletion.</p>
+      <div className="resident-delete-actions"><button type="button" className="secondary" onClick={() => dialogRef.current?.close()} disabled={busy}>Cancel</button><button type="submit" className="danger" disabled={busy || !password}>{busy ? 'Removing…' : 'Delete permanently'}</button></div>
+    </form>}
+  </dialog>
+}
+
 
 function App() {
   const route = window.location.pathname
-  const page = route === '/login.html' ? 'login' : route === '/showResidents.html' ? 'residents' : route === '/documentRequests.html' ? 'requests' : route === '/complaints.html' ? 'complaints' : route === '/announcements.html' ? 'announcements' : (route === '/appointments.html' || route === '/assistance.html') ? 'appointments' : 'dashboard'
+  const page = route === '/login.html' ? 'login' : route === '/residents.html' ? 'residents' : route === '/showResidents.html' ? 'resident-approvals' : route === '/documentRequests.html' ? 'requests' : route === '/complaints.html' ? 'complaints' : route === '/announcements.html' ? 'announcements' : route === '/officials.html' ? 'officials' : 'dashboard'
   const styles = useMemo(() => `${cssByPage[page] || dashboardCss}\n${responsiveCss}`, [page])
-  return <><style>{styles}</style>{page === 'login' ? <Login /> : page === 'dashboard' ? <Dashboard /> : definitions[page] ? <DataTablePage kind={page} /> : page === 'appointments' ? <AppointmentsPage /> : <Dashboard />}</>
+  return <><style>{styles}</style>{page === 'login' ? <Login /> : page === 'dashboard' ? <Dashboard /> : page === 'residents' ? <ResidentsDirectoryPage /> : page === 'resident-approvals' ? <DataTablePage kind="residents" /> : page === 'officials' ? <OfficialsManagementPage Navigation={() => <AuthNav page="officials" />} /> : definitions[page] ? <DataTablePage kind={page} /> : <Dashboard />}</>
 }
 
 export default App

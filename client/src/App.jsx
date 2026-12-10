@@ -9,6 +9,7 @@ import TransactionsPage from './features/transactions/pages/TransactionsPage.jsx
 import ResidentDashboard from './ResidentDashboard.jsx'
 import NotificationsPage from './NotificationsPage.jsx'
 import AnnouncementsPage from './AnnouncementsPage.jsx'
+import OfficialsDirectory from './OfficialsDirectory.jsx'
 import ProfilePhotoPicker from './ProfilePhotoPicker.jsx'
 
 const adminAppUrl = import.meta.env.VITE_ADMIN_APP_URL
@@ -232,6 +233,7 @@ function App() {
             last_name: value('last_name'),
             suffix: value('suffix'),
             date_of_birth: value('date_of_birth'),
+            sex: value('sex'),
             mobile_number: normalizedPhone,
             house_street_purok: value('house_street_purok'),
             barangay: value('barangay'),
@@ -344,7 +346,7 @@ function App() {
 
   const navigateResident = (route) => {
     if (route === 'home') { setPortalModule('home'); return }
-    const destinations = { documents: 'documents', complaints: 'complaints', transactions: 'transactions', notifications: 'notifications', profile: 'profile' }
+    const destinations = { documents: 'documents', complaints: 'complaints', transactions: 'transactions', notifications: 'notifications', profile: 'profile', officials: 'officials' }
     setPortalModule(destinations[route] || 'complaints')
   }
 
@@ -355,6 +357,7 @@ function App() {
       <p>Copy <code>.env.example</code> to <code>.env.local</code>, add the project URL and publishable key, then restart the client.</p>
     </main>
   }
+  if (window.location.pathname.replace(/\/$/, '') === '/officials') return <OfficialsDirectory />
 
   if (registrationComplete) {
     return (
@@ -404,6 +407,13 @@ function App() {
               </label>
               <label className="form-field">Date of Birth <span className="required-mark" aria-hidden="true">*</span>
                 <input name="date_of_birth" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} required />
+              </label>
+              <label className="form-field">Sex <span className="required-mark" aria-hidden="true">*</span>
+                <select name="sex" required defaultValue="">
+                  <option value="" disabled>Select sex</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                </select>
               </label>
               <div className="form-field"><span>Profile Photo <span className="required-mark" aria-hidden="true">*</span></span>
                 <ProfilePhotoPicker onChange={setCroppedProfilePhoto} disabled={submitting} />
@@ -471,6 +481,7 @@ function App() {
   if (session && profile?.role === 'resident' && residentStatus !== 'Verified') return <main className="portal signup-page"><header className="portal-header"><ResidentBrand /><button className="text-button" type="button" onClick={handleSignOut}>Sign out</button></header><section className="signup-success account-status-card" role="status"><span className="success-icon" aria-hidden="true">…</span><p className="eyebrow">Account review</p><h1>{residentStatus === 'Rejected' ? 'Registration needs attention' : 'Please wait for admin approval'}</h1><p>{residentStatus === 'Rejected' ? 'Your registration could not be approved. Please contact the Pasonanca barangay office for assistance.' : 'Your registration has been received. Pasonanca barangay staff will review the information you submitted. Resident services will be available once your account is approved.'}</p><p className="muted small">Status: {residentStatus || 'Pending Verification'}</p>{!residentPhotoReady && <div className="auth-card"><label>Complete your profile photo</label><ProfilePhotoPicker onChange={handlePendingPhoto} disabled={submitting}/><p className="muted small">Choose a JPG or PNG up to 3 MB, adjust the circular crop, then save it for admin review.</p></div>}{message && <p className={`feedback ${messageType}`} role="status">{message}</p>}</section></main>
 
   if (session && profile?.role === 'resident' && portalModule === 'profile') return <ResidentProfile session={session} onBack={() => setPortalModule('home')} onNavigate={navigateResident} onSignOut={handleSignOut} />
+  if (session && profile?.role === 'resident' && portalModule === 'officials') return <OfficialsDirectory inPortal session={session} onNavigate={navigateResident} onSignOut={handleSignOut} />
   if (session && ['staff','admin'].includes(profile?.role) && portalModule === 'resident-review') return <ResidentReview session={session} onBack={() => setPortalModule('complaints')} />
   if (session && profile?.role === 'resident' && portalModule === 'documents') return <DocumentServices session={session} onBack={() => setPortalModule('home')} onNotifications={() => setPortalModule('notifications')} onSignOut={handleSignOut} onNavigate={navigateResident} />
   if (session && profile?.role === 'resident' && portalModule === 'notifications') return <NotificationsPage session={session} onBack={() => setPortalModule('home')} onSignOut={handleSignOut} onNavigate={navigateResident} />
@@ -483,6 +494,7 @@ function App() {
       <header className="portal-header">
         <ResidentBrand />
         <a className="text-button" href="/announcements">Announcements</a>
+        <a className="text-button" href="/officials">Barangay Officials</a>
         {session && <button className="text-button" type="button" onClick={handleSignOut}>Sign out</button>}
       </header>
 
@@ -561,7 +573,7 @@ function App() {
           </div>
         ) : <p className="muted">No announcements are available right now.</p>}
       </section>
-      <footer className="portal-footer">For account help, contact the Pasonanca barangay office.</footer>
+      <footer className="portal-footer">For account help, contact the Pasonanca barangay office. <a href="/officials">View barangay officials</a></footer>
     </main>
   )
 }

@@ -10,6 +10,7 @@
 }
 
 body { color: var(--portal-ink); background: var(--portal-mist); }
+html, body, #root { width: 100%; max-width: 100%; overflow-x: clip; }
 button, input, select, textarea { font-family: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--portal-blue) 28%, transparent);
@@ -25,18 +26,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Put the chosen blue on the actions and selected navigation states in every module. */
 .auth-card > button:not(.text-button), .button-link,
-.primary-button, .button-primary, .appointment-primary, .ann-primary,
+.primary-button, .button-primary, .ann-primary,
 .report-primary, .tx-primary {
   border-radius: 999px !important;
   background: var(--portal-blue) !important;
   color: #fff !important;
 }
-.primary-button:hover, .button-primary:hover, .appointment-primary:hover,
+.primary-button:hover, .button-primary:hover,
 .ann-primary:hover, .report-primary:hover, .tx-primary:hover {
   background: #234be0 !important;
 }
 .resident-nav-link.active, .ann-nav-active, .category-scroller button.active,
-.archive-toggle.selected, .view-toggle button.active, .appointment-type-option.selected,
+.archive-toggle.selected, .view-toggle button.active,
 .slot-button.selected, .calendar-grid button.chosen, .selected-document {
   border-color: color-mix(in srgb, var(--portal-blue) 28%, var(--portal-line));
   background: var(--portal-blue-soft);
@@ -76,7 +77,7 @@ p, h1, h2, h3, h4, td, th, dd, a, button, label, small, time {
 }
 .resident-main, .resident-content, .ann-main, .ann-article, .feedback-content,
 .notification-content, .services-content, .reports-content, .profile-page,
-.appointment-page, .tx-content {
+.tx-content {
   width: 100%;
 }
 .request-table-wrap, .tx-list, .feedback-history-list, .report-list,
@@ -155,8 +156,8 @@ input, select, textarea {
   .tx-row { flex-wrap: wrap; align-items: flex-start; }
   .tx-row-main { flex: 1 1 100%; }
   .tx-open { margin-left: auto; }
-  .appointment-hero { align-items: flex-start; flex-direction: column; }
-  .appointment-type-grid, .form-grid, .profile-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .form-grid, .profile-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .review-details { grid-template-columns: minmax(0, 1fr); }
   .archive-toolbar, .events-heading, .notification-toolbar, .feedback-history-tools { flex-wrap: wrap; }
 }
@@ -165,7 +166,7 @@ input, select, textarea {
   .resident-content, .feedback-content, .notification-content, .services-content,
   .reports-content, .tx-content, .profile-page, .ann-main { padding-inline: 13px; }
   .ann-card-grid, .feedback-transaction-grid, .feedback-action-grid,
-  .document-grid, .quick-grid, .appointment-type-grid, .form-grid,
+  .document-grid, .quick-grid, .form-grid,
   .profile-form-grid, .detail-grid, .tx-facts, .report-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -178,7 +179,7 @@ input, select, textarea {
   .report-row-main, .request-main, .event-row-copy { flex: 1 1 calc(100% - 54px); }
   .report-row-end { flex: 1 1 100%; justify-content: flex-start; }
   .feedback-section-heading, .notification-detail-header, .notification-heading-actions { align-items: flex-start; flex-wrap: wrap; }
-  .appointment-review div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+
   .event-facts { grid-template-columns: minmax(0, 1fr); }
   .report-form-actions, .modal-footer, .review-actions { flex-wrap: wrap; }
   .report-form-actions > *, .modal-footer > *, .review-actions > * { flex: 1 1 100%; }
@@ -301,14 +302,14 @@ input, select, textarea {
 /* Shared small-screen safeguards for all resident pages. */
 .resident-shell, .resident-main, .resident-content, .profile-page, .reports-content,
 .services-content, .feedback-content, .notification-content, .tx-content, .ann-main,
-.portal, .signup-page, .appointment-page {
+.portal, .signup-page {
   min-width: 0;
   max-width: 100%;
 }
 .resident-main :where(img, video, canvas, iframe) { max-width: 100%; }
 .resident-main :where(input, select, textarea) { min-width: 0; max-width: 100%; }
 .resident-main :where(.profile-details dd, .review-details dd, .tx-facts dd,
-  .tx-reference, .appointment-reference, .uploaded-file strong,
+  .tx-reference, .uploaded-file strong,
   .document-description, .notification-message, .ann-article-content) {
   overflow-wrap: anywhere;
 }

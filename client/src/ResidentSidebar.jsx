@@ -5,7 +5,8 @@ const navItems = [
   ['file', 'Request Documents', 'documents'],
   ['file', 'My Requests', 'transactions'],
   ['bell', 'Notifications', 'notifications'],
-  ['message', 'Report a Concern', 'complaints'],
+  ['message', 'Make a Complaint', 'complaints'],
+  ['news', 'Barangay Officials', 'officials'],
   ['user', 'My Profile', 'profile'],
 ]
 

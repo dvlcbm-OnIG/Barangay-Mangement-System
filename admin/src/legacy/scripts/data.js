@@ -48,14 +48,18 @@ export async function supabaseFetch(input, init = {}) {
 
 async function listRecords(resource, table, url) {
   const joined = resource === 'document-request' || resource === 'complaint'
-  const projection = resource === 'document-request' ? '*, residents(full_name,address,contact_number,email), document_request_attachments(id,file_name,object_path,content_type,file_size)' : joined ? '*, residents(full_name)' : '*'
+  const projection = resource === 'document-request'
+    ? '*, residents(id,resident_id,full_name,first_name,middle_name,last_name,suffix,address,contact_number,email,birth_date,sex,username,barangay,city_municipality,account_status,profile_photo_path), document_request_attachments(id,file_name,object_path,content_type,file_size)'
+    : resource === 'complaint'
+      ? '*, residents(id,resident_id,full_name,first_name,middle_name,last_name,suffix,address,contact_number,email,birth_date,sex,username,barangay,city_municipality,account_status,profile_photo_path), complaint_attachments(id,file_name,object_path,content_type,file_size)'
+      : joined ? '*, residents(full_name)' : '*'
   let query = supabase.from(table).select(projection, resource === 'resident' ? { count: 'exact' } : undefined)
 
   if (resource === 'resident') {
     query = query.order('id', { ascending: true })
     const search = url.searchParams.get('search')?.trim()
     if (search) {
-      const fields = ['resident_id', 'full_name', 'address', 'contact_number', 'email', 'username', 'account_status', 'barangay', 'city_municipality', 'civil_status', 'sex', 'birth_date']
+      const fields = ['resident_id', 'full_name', 'address', 'contact_number', 'email', 'username', 'account_status', 'barangay', 'city_municipality', 'sex', 'birth_date']
       const clauses = search.split(/\s+/).filter(Boolean).flatMap((term) => {
         const escaped = term.replace(/[\\,"()]/g, '\\$&')
         return fields.map((field) => `${field}.ilike.%${escaped}%`)
@@ -89,10 +93,17 @@ async function listRecords(resource, table, url) {
     ...record,
     resident_name: record.residents?.full_name || null,
     ...(resource === 'document-request' ? {
+      resident: record.residents || null,
       resident_address: record.residents?.address || null,
       resident_contact: record.residents?.contact_number || null,
       resident_email: record.residents?.email || null,
       attachments: record.document_request_attachments || [],
+    } : resource === 'complaint' ? {
+      resident: record.residents || null,
+      resident_name: record.residents?.full_name || null,
+      resident_contact: record.residents?.contact_number || null,
+      resident_email: record.residents?.email || null,
+      attachments: record.complaint_attachments || [],
     } : {}),
   }))
 }
